@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#f43f5e"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="#0b0d12"/>
+  <rect width="400" height="400" fill="url(#g)"/>
+  <circle cx="200" cy="185" r="112" fill="none" stroke="url(#accent)" stroke-width="2.5"/>
+  <circle cx="200" cy="185" r="82" fill="#111520" stroke="#334155" stroke-width="1.5"/>
+  <circle cx="200" cy="185" r="24" fill="#f8fafc"/>
+  <circle cx="200" cy="185" r="7" fill="#0b0d12"/>
+  <path d="M 145 185 A 55 55 0 0 0 200 240" fill="none" stroke="#38bdf8" stroke-width="2" opacity="0.8"/>
+  <path d="M 132 185 A 68 68 0 0 0 200 253" fill="none" stroke="#38bdf8" stroke-width="1.5" opacity="0.5"/>
+  <line x1="60" y1="330" x2="340" y2="330" stroke="#334155" stroke-width="1"/>
+  <text x="200" y="358" text-anchor="middle" fill="#f8fafc" font-family="monospace" font-size="15" font-weight="bold" letter-spacing="4">JxM! // GYE · EC</text>
+</svg>

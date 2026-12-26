@@ -1,0 +1,124 @@
+/* ==========================================================================
+   Art & Tech Portfolio — 5 Switchable Color Themes via html[data-theme]
+   ========================================================================== */
+
+:root,
+html[data-theme='studio-dark'] {
+  color-scheme: dark;
+  --bg: #0b0d11;
+  --bg-elevated: #12151c;
+  --bg-subtle: #191d27;
+  --fg: #f3f5f8;
+  --fg-muted: #9ba3b4;
+  --fg-faint: #677085;
+  --border: #232836;
+  --border-strong: #394257;
+  --accent: #38bdf8;
+  --accent-fg: #03131d;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --success: #34d399;
+  --warning: #fbbf24;
+  --grid-dot: rgba(148, 163, 184, 0.14);
+  --grid-line: transparent;
+  --radius: 3px;
+  --border-w: 1px;
+  --shadow-drawer: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+html[data-theme='gallery-light'] {
+  color-scheme: light;
+  --bg: #f6f4ef;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #ece8df;
+  --fg: #141413;
+  --fg-muted: #4f4e49;
+  --fg-faint: #7b7972;
+  --border: #dad4c8;
+  --border-strong: #b4ada0;
+  --accent: #c2410c;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(194, 65, 12, 0.1);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+  --success: #059669;
+  --warning: #d97706;
+  --grid-dot: rgba(20, 20, 19, 0.1);
+  --grid-line: transparent;
+  --radius: 3px;
+  --border-w: 1px;
+  --shadow-drawer: 0 24px 60px rgba(20, 20, 19, 0.18);
+}
+
+html[data-theme='synth-amber'] {
+  color-scheme: dark;
+  --bg: #0d0b08;
+  --bg-elevated: #15110b;
+  --bg-subtle: #1f1910;
+  --fg: #f7e9cf;
+  --fg-muted: #baa37d;
+  --fg-faint: #846f4e;
+  --border: #332717;
+  --border-strong: #5c4524;
+  --accent: #f59e0b;
+  --accent-fg: #140d02;
+  --accent-soft: rgba(245, 158, 11, 0.16);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --success: #84cc16;
+  --warning: #fbbf24;
+  --grid-dot: rgba(245, 158, 11, 0.16);
+  --grid-line: rgba(245, 158, 11, 0.055);
+  --radius: 2px;
+  --border-w: 1px;
+  --shadow-drawer: 0 24px 60px rgba(0, 0, 0, 0.72);
+}
+
+html[data-theme='blueprint-cyan'] {
+  color-scheme: dark;
+  --bg: #071324;
+  --bg-elevated: #0c1d35;
+  --bg-subtle: #122949;
+  --fg: #e7f4ff;
+  --fg-muted: #98b9da;
+  --fg-faint: #6288b0;
+  --border: #18365d;
+  --border-strong: #2c5f9e;
+  --accent: #00d9ff;
+  --accent-fg: #031522;
+  --accent-soft: rgba(0, 217, 255, 0.14);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.15);
+  --success: #2dd4bf;
+  --warning: #facc15;
+  --grid-dot: transparent;
+  --grid-line: rgba(0, 217, 255, 0.08);
+  --radius: 2px;
+  --border-w: 1px;
+  --shadow-drawer: 0 24px 60px rgba(2, 10, 24, 0.75);
+}
+
+html[data-theme='brutalist-mono'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #efefef;
+  --fg: #000000;
+  --fg-muted: #262626;
+  --fg-faint: #525252;
+  --border: #000000;
+  --border-strong: #000000;
+  --accent: #000000;
+  --accent-fg: #ffffff;
+  --accent-soft: #e6e6e6;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --success: #15803d;
+  --warning: #a16207;
+  --grid-dot: rgba(0, 0, 0, 0.15);
+  --grid-line: transparent;
+  --radius: 0px;
+  --border-w: 1.5px;
+  --shadow-drawer: 8px 8px 0px #000000;
+}

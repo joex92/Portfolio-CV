@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750">
+  <defs>
+    <linearGradient id="beam1" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0d0b08" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="beam2" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0d0b08" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="750" fill="#0d0b08"/>
+  <polygon points="360,110 150,650 570,650" fill="url(#beam1)"/>
+  <polygon points="840,110 630,650 1050,650" fill="url(#beam2)"/>
+  <path d="M 110 470 Q 210 350 310 470 T 510 470 T 710 470 T 910 470 T 1090 470" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
+  <path d="M 110 505 Q 210 410 310 505 T 510 505 T 710 505 T 910 505 T 1090 505" fill="none" stroke="#38bdf8" stroke-width="1.6" opacity="0.75"/>
+  <rect x="44" y="44" width="1112" height="662" fill="none" stroke="#332818" stroke-width="1.5"/>
+  <text x="72" y="92" fill="#f59e0b" font-family="monospace" font-size="18" letter-spacing="3">ESCENA.03 // SONIDO EN VIVO, ILUMINACIÓN Y ARTES ESCÉNICAS</text>
+  <text x="72" y="676" fill="#bfa070" font-family="monospace" font-size="14">TEATRO · DMX / LEDS · DISEÑO SONORO · LEUA &amp; DOT_GO · FIAVL</text>
+</svg>

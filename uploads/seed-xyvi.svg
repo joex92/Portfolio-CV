@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750">
+  <defs>
+    <pattern id="dots" width="30" height="30" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#1d2b24"/>
+    </pattern>
+    <radialGradient id="glow" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#090d0c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="750" fill="#090d0c"/>
+  <rect width="1200" height="750" fill="url(#dots)"/>
+  <rect width="1200" height="750" fill="url(#glow)"/>
+  <line x1="80" y1="375" x2="1120" y2="375" stroke="#1f3b2e" stroke-width="1"/>
+  <line x1="600" y1="90" x2="600" y2="660" stroke="#1f3b2e" stroke-width="1"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M 600 155 C 830 155, 920 265, 920 375 C 920 485, 830 595, 600 595 C 370 595, 280 485, 280 375 C 280 265, 370 155, 600 155 Z" stroke="#34d399" stroke-width="2.5" opacity="0.9"/>
+    <path d="M 280 375 C 420 120, 780 630, 920 375 C 780 120, 420 630, 280 375 Z" stroke="#38bdf8" stroke-width="2.5" opacity="0.85"/>
+    <ellipse cx="600" cy="375" rx="220" ry="110" stroke="#a7f3d0" stroke-width="1.5" opacity="0.55" transform="rotate(25 600 375)"/>
+    <ellipse cx="600" cy="375" rx="220" ry="110" stroke="#a7f3d0" stroke-width="1.5" opacity="0.55" transform="rotate(-25 600 375)"/>
+  </g>
+  <rect x="44" y="44" width="1112" height="662" fill="none" stroke="#1e362b" stroke-width="1.5"/>
+  <text x="72" y="92" fill="#34d399" font-family="monospace" font-size="18" letter-spacing="3">AUDIO.01 // XYVI — SÍNTESIS VECTORIAL &amp; OSCILOSCOPIO XY</text>
+  <text x="72" y="676" fill="#6ee7b7" font-family="monospace" font-size="14" opacity="0.8">CYCLING '74 MAX/MSP · RNBO · VST3 / AUDIOUNIT · OSCILOSCOPIO XY</text>
+</svg>

@@ -1,0 +1,97 @@
+name: Build & Deploy to AlwaysData
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ci:
+    name: Typecheck & Build Static Frontend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies & typecheck
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+
+      - name: Build static frontend (runs on GitHub Actions, NOT on AlwaysData's 256 MB server)
+        run: bun run build
+
+      - name: Upload built dist/ artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-dist
+          path: dist/
+          retention-days: 1
+
+  deploy:
+    name: Sync dist/ to AlwaysData (256 MB RAM Safe)
+    needs: ci
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built dist/ artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: portfolio-dist
+          path: dist/
+
+      - name: Sync built app to AlwaysData (preserves live data/, uploads/, and .env)
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.ALWAYSDATA_SSH_KEY }}
+          SSH_HOST: ${{ secrets.ALWAYSDATA_SSH_HOST }}
+          SSH_USER: ${{ secrets.ALWAYSDATA_SSH_USER }}
+          REMOTE_DIR: ${{ vars.ALWAYSDATA_REMOTE_DIR || '~/portfolio' }}
+        run: |
+          if [ -z "$SSH_PRIVATE_KEY" ] || [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ]; then
+            echo "AlwaysData SSH secrets not configured yet — skipping remote sync."
+            exit 0
+          fi
+
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_alwaysdata
+          chmod 600 ~/.ssh/id_alwaysdata
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+          ssh -i ~/.ssh/id_alwaysdata "$SSH_USER@$SSH_HOST" "mkdir -p $REMOTE_DIR"
+          rsync -avz --delete \
+            -e "ssh -i ~/.ssh/id_alwaysdata" \
+            --exclude 'data/' \
+            --exclude 'uploads/' \
+            --exclude '.env' \
+            --exclude 'node_modules/' \
+            --exclude '.git/' \
+            dist server scripts package.json bun.lock \
+            "$SSH_USER@$SSH_HOST:$REMOTE_DIR/"
+
+          ssh -i ~/.ssh/id_alwaysdata "$SSH_USER@$SSH_HOST" \
+            'export PATH="$HOME/.bun/bin:$PATH"; cd '"$REMOTE_DIR"' && bun install --production --frozen-lockfile'
+
+      - name: Restart AlwaysData User Program (optional, via AlwaysData REST API)
+        env:
+          ALWAYSDATA_API_KEY: ${{ secrets.ALWAYSDATA_API_KEY }}
+          ALWAYSDATA_ACCOUNT: ${{ vars.ALWAYSDATA_ACCOUNT }}
+          ALWAYSDATA_SITE_ID: ${{ vars.ALWAYSDATA_SITE_ID }}
+        run: |
+          if [ -z "$ALWAYSDATA_API_KEY" ] || [ -z "$ALWAYSDATA_ACCOUNT" ] || [ -z "$ALWAYSDATA_SITE_ID" ]; then
+            echo "AlwaysData REST API restart credentials not set — skipping automatic restart."
+            exit 0
+          fi
+
+          curl -fsS -X POST \
+            -u "${ALWAYSDATA_API_KEY} account=${ALWAYSDATA_ACCOUNT}:" \
+            "https://api.alwaysdata.com/v1/site/${ALWAYSDATA_SITE_ID}/restart/"

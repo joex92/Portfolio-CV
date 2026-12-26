@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# Compiled frontend output & build caches
+dist/
+.vite/
+*.tsbuildinfo
+
+# Atomic write temp & backup files
+data/*.tmp
+data/*.bak
+
+# Logs & OS artifacts
+*.log
+.DS_Store
+Thumbs.db
+
+# Note: data/portfolio.json and uploads/ remain trackable so you can back up
+# your portfolio content and optimized WebP media directly to GitHub.

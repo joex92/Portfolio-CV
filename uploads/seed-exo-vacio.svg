@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750">
+  <defs>
+    <pattern id="bp" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#122947" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="750" fill="#071426"/>
+  <rect width="1200" height="750" fill="url(#bp)"/>
+  <g stroke="#00d9ff" fill="none">
+    <rect x="170" y="190" width="230" height="370" stroke-width="1.8"/>
+    <rect x="485" y="190" width="230" height="370" stroke-width="1.8"/>
+    <rect x="800" y="190" width="230" height="370" stroke-width="1.8"/>
+    <circle cx="285" cy="315" r="46" stroke-width="2"/>
+    <circle cx="600" cy="375" r="56" stroke-width="2" stroke="#f59e0b"/>
+    <circle cx="915" cy="435" r="46" stroke-width="2"/>
+    <line x1="331" y1="315" x2="544" y2="375" stroke-dasharray="8 6" stroke-width="1.6"/>
+    <line x1="656" y1="375" x2="869" y2="435" stroke-dasharray="8 6" stroke-width="1.6"/>
+  </g>
+  <g fill="#7dd3fc" font-family="monospace" font-size="13">
+    <text x="195" y="222">NODE_01 // ARDUINO</text>
+    <text x="510" y="222">NODE_02 // NEOPIXEL</text>
+    <text x="825" y="222">NODE_03 // SENSORES</text>
+  </g>
+  <rect x="44" y="44" width="1112" height="662" fill="none" stroke="#163b66" stroke-width="1.5"/>
+  <text x="72" y="92" fill="#00d9ff" font-family="monospace" font-size="18" letter-spacing="3">HW.02 // HARDWARE ABIERTO, CIRCUITOS Y DISPOSITIVOS INTERACTIVOS</text>
+  <text x="72" y="676" fill="#60a5fa" font-family="monospace" font-size="14">ARDUINO · RASPBERRY PI · NEOPIXEL · RESONAR.EC · MZ14 CIF</text>
+</svg>
