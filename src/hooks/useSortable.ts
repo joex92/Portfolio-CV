@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import Sortable from 'sortablejs';
+import type Sortable from 'sortablejs';
 
 interface UseSortableOptions {
   enabled: boolean;
@@ -7,7 +7,7 @@ interface UseSortableOptions {
   handle?: string;
 }
 
-/** React hook wrapping `SortableJS` with handle-restricted, touch-friendly drag-and-drop reordering. */
+/** React hook lazily loading `SortableJS` only in edit mode for handle-restricted, touch-friendly reordering. */
 export function useSortable<T extends HTMLElement>({
   enabled,
   onReorder,
@@ -21,27 +21,34 @@ export function useSortable<T extends HTMLElement>({
     const el = containerRef.current;
     if (!el || !enabled) return;
 
-    const instance = Sortable.create(el, {
-      animation: 180,
-      handle,
-      ghostClass: 'sortable-ghost',
-      chosenClass: 'sortable-chosen',
-      fallbackTolerance: 4,
-      touchStartThreshold: 4,
-      onEnd: (evt) => {
-        const { oldIndex, newIndex } = evt;
-        if (
-          typeof oldIndex === 'number' &&
-          typeof newIndex === 'number' &&
-          oldIndex !== newIndex
-        ) {
-          onReorderRef.current(oldIndex, newIndex);
-        }
-      },
+    let cancelled = false;
+    let instance: Sortable | null = null;
+
+    void import('sortablejs').then(({ default: SortableCtor }) => {
+      if (cancelled || !containerRef.current) return;
+      instance = SortableCtor.create(containerRef.current, {
+        animation: 180,
+        handle,
+        ghostClass: 'sortable-ghost',
+        chosenClass: 'sortable-chosen',
+        fallbackTolerance: 4,
+        touchStartThreshold: 4,
+        onEnd: (evt) => {
+          const { oldIndex, newIndex } = evt;
+          if (
+            typeof oldIndex === 'number' &&
+            typeof newIndex === 'number' &&
+            oldIndex !== newIndex
+          ) {
+            onReorderRef.current(oldIndex, newIndex);
+          }
+        },
+      });
     });
 
     return () => {
-      instance.destroy();
+      cancelled = true;
+      instance?.destroy();
     };
   }, [enabled, handle]);
 

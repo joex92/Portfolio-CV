@@ -110,6 +110,13 @@ export function ThemeEditorDrawer({
     onPreview(draft);
   }, [open, draft, onPreview]);
 
+  // Ensure any active live preview clears cleanly if the lazy drawer unmounts
+  useEffect(() => {
+    return () => {
+      onPreview(null);
+    };
+  }, [onPreview]);
+
   /** Reverts any unsaved live preview theme and closes the Theme Studio drawer. */
   const handleClose = () => {
     onPreview(null);

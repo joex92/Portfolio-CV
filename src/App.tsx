@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Languages, Loader2, Sparkles } from 'lucide-react';
 import type {
   CustomTheme,
@@ -16,19 +16,49 @@ import { useEditorUiLanguage } from './hooks/useEditorUiLanguage';
 import { checkAdminEntryPath } from './lib/api';
 import { getLanguageOption, getUiStrings } from './lib/i18n';
 import { Header } from './components/layout/Header';
-import { AdminToolbar } from './components/layout/AdminToolbar';
 import { ProfileHeader } from './components/portfolio/ProfileHeader';
 import { ProjectGrid } from './components/portfolio/ProjectGrid';
 import { CvSections } from './components/portfolio/CvSections';
-import { ProjectModal } from './components/portfolio/ProjectModal';
-import { LoginModal } from './components/editor/LoginModal';
-import { ProfileEditor } from './components/editor/ProfileEditor';
-import { ProjectEditor } from './components/editor/ProjectEditor';
-import { CvSectionEditor } from './components/editor/CvSectionEditor';
-import { AdminSettingsDrawer } from './components/editor/AdminSettingsDrawer';
-import { ThemeEditorDrawer } from './components/editor/ThemeEditorDrawer';
-import { TranslationsDrawer } from './components/editor/TranslationsDrawer';
-import { ShareMetaDrawer } from './components/editor/ShareMetaDrawer';
+
+// Lazy-loaded modals and editor drawers so public visitors only download the lean portfolio view
+const AdminToolbar = lazy(() =>
+  import('./components/layout/AdminToolbar').then((m) => ({ default: m.AdminToolbar }))
+);
+const ProjectModal = lazy(() =>
+  import('./components/portfolio/ProjectModal').then((m) => ({ default: m.ProjectModal }))
+);
+const LoginModal = lazy(() =>
+  import('./components/editor/LoginModal').then((m) => ({ default: m.LoginModal }))
+);
+const ProfileEditor = lazy(() =>
+  import('./components/editor/ProfileEditor').then((m) => ({ default: m.ProfileEditor }))
+);
+const ProjectEditor = lazy(() =>
+  import('./components/editor/ProjectEditor').then((m) => ({ default: m.ProjectEditor }))
+);
+const CvSectionEditor = lazy(() =>
+  import('./components/editor/CvSectionEditor').then((m) => ({ default: m.CvSectionEditor }))
+);
+const AdminSettingsDrawer = lazy(() =>
+  import('./components/editor/AdminSettingsDrawer').then((m) => ({
+    default: m.AdminSettingsDrawer,
+  }))
+);
+const ThemeEditorDrawer = lazy(() =>
+  import('./components/editor/ThemeEditorDrawer').then((m) => ({
+    default: m.ThemeEditorDrawer,
+  }))
+);
+const TranslationsDrawer = lazy(() =>
+  import('./components/editor/TranslationsDrawer').then((m) => ({
+    default: m.TranslationsDrawer,
+  }))
+);
+const ShareMetaDrawer = lazy(() =>
+  import('./components/editor/ShareMetaDrawer').then((m) => ({
+    default: m.ShareMetaDrawer,
+  }))
+);
 
 /** Root portfolio application orchestrating public showcase, themes, multilingual state, stealth admin login, and editor drawers. */
 export default function App() {
@@ -422,22 +452,24 @@ export default function App() {
       />
 
       {auth.authenticated && (
-        <AdminToolbar
-          isEditMode={isEditMode}
-          saving={saving}
-          uiLangPref={uiLangPref}
-          ed={ed}
-          onChangeUiLangPref={setUiLangPref}
-          onTogglePreview={() => setPreviewAsVisitor((v) => !v)}
-          onEditProfile={() => setProfileEditorOpen(true)}
-          onAddProject={() => setProjectEditorState({ open: true, project: null })}
-          onAddCvSection={() => setCvEditorState({ open: true, section: null })}
-          onOpenThemeStudio={() => setThemeStudioOpen(true)}
-          onOpenTranslationsStudio={() => setTranslationsOpen(true)}
-          onOpenShareMeta={() => setShareMetaOpen(true)}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onLogout={() => void logout()}
-        />
+        <Suspense fallback={null}>
+          <AdminToolbar
+            isEditMode={isEditMode}
+            saving={saving}
+            uiLangPref={uiLangPref}
+            ed={ed}
+            onChangeUiLangPref={setUiLangPref}
+            onTogglePreview={() => setPreviewAsVisitor((v) => !v)}
+            onEditProfile={() => setProfileEditorOpen(true)}
+            onAddProject={() => setProjectEditorState({ open: true, project: null })}
+            onAddCvSection={() => setCvEditorState({ open: true, section: null })}
+            onOpenThemeStudio={() => setThemeStudioOpen(true)}
+            onOpenTranslationsStudio={() => setTranslationsOpen(true)}
+            onOpenShareMeta={() => setShareMetaOpen(true)}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onLogout={() => void logout()}
+          />
+        </Suspense>
       )}
 
       {/* Subtle translation status ribbon (for auto-translation or non-original preview) */}
@@ -536,105 +568,123 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Modals & Responsive Editor Drawers */}
-      <ProjectModal
-        project={selectedProject}
-        categoryLabel={
-          selectedProject
-            ? categoryLabels[selectedProject.category] || selectedProject.category
-            : undefined
-        }
-        ui={ui}
-        isEditMode={isEditMode}
-        onClose={() => setSelectedProjectId(null)}
-        onEdit={openProjectEditorById}
-      />
+      {/* Lazy-Loaded Modals & Responsive Editor Drawers */}
+      <Suspense fallback={null}>
+        {selectedProject && (
+          <ProjectModal
+            project={selectedProject}
+            categoryLabel={
+              categoryLabels[selectedProject.category] || selectedProject.category
+            }
+            ui={ui}
+            isEditMode={isEditMode}
+            onClose={() => setSelectedProjectId(null)}
+            onEdit={openProjectEditorById}
+          />
+        )}
 
-      <LoginModal
-        open={loginOpen}
-        authConfigured={auth.authConfigured}
-        ed={ed}
-        onClose={() => setLoginOpen(false)}
-        onLogin={login}
-      />
+        {loginOpen && (
+          <LoginModal
+            open={loginOpen}
+            authConfigured={auth.authConfigured}
+            ed={ed}
+            onClose={() => setLoginOpen(false)}
+            onLogin={login}
+          />
+        )}
 
-      <ProfileEditor
-        open={profileEditorOpen}
-        profile={portfolio.profile}
-        categories={portfolio.categories}
-        ed={ed}
-        onClose={() => setProfileEditorOpen(false)}
-        onSave={handleSaveProfile}
-      />
+        {profileEditorOpen && (
+          <ProfileEditor
+            open={profileEditorOpen}
+            profile={portfolio.profile}
+            categories={portfolio.categories}
+            ed={ed}
+            onClose={() => setProfileEditorOpen(false)}
+            onSave={handleSaveProfile}
+          />
+        )}
 
-      <ProjectEditor
-        open={projectEditorState.open}
-        project={projectEditorState.project}
-        categories={portfolio.categories}
-        ed={ed}
-        onClose={() => setProjectEditorState({ open: false, project: null })}
-        onSave={handleSaveProject}
-      />
+        {projectEditorState.open && (
+          <ProjectEditor
+            open={projectEditorState.open}
+            project={projectEditorState.project}
+            categories={portfolio.categories}
+            ed={ed}
+            onClose={() => setProjectEditorState({ open: false, project: null })}
+            onSave={handleSaveProject}
+          />
+        )}
 
-      <CvSectionEditor
-        open={cvEditorState.open}
-        section={cvEditorState.section}
-        ed={ed}
-        onClose={() => setCvEditorState({ open: false, section: null })}
-        onSave={handleSaveCvSection}
-      />
+        {cvEditorState.open && (
+          <CvSectionEditor
+            open={cvEditorState.open}
+            section={cvEditorState.section}
+            ed={ed}
+            onClose={() => setCvEditorState({ open: false, section: null })}
+            onSave={handleSaveCvSection}
+          />
+        )}
 
-      <ThemeEditorDrawer
-        open={themeStudioOpen}
-        isAdmin={auth.authenticated}
-        ed={ed}
-        activeThemeId={theme}
-        siteDefaultTheme={portfolio.meta.defaultTheme}
-        siteCustomThemes={portfolio.customThemes}
-        localCustomTheme={localCustomTheme}
-        onPreview={setPreviewTheme}
-        onSelectTheme={setTheme}
-        onSaveSiteThemes={handleSaveSiteThemes}
-        onSaveLocalTheme={(custom) => {
-          saveVisitorLocalTheme(custom);
-          showToast('Custom color theme applied.', 'ok');
-        }}
-        onClearLocalTheme={() => {
-          clearVisitorLocalTheme();
-          showToast('Custom theme reset.', 'ok');
-        }}
-        onClose={() => setThemeStudioOpen(false)}
-      />
+        {themeStudioOpen && (
+          <ThemeEditorDrawer
+            open={themeStudioOpen}
+            isAdmin={auth.authenticated}
+            ed={ed}
+            activeThemeId={theme}
+            siteDefaultTheme={portfolio.meta.defaultTheme}
+            siteCustomThemes={portfolio.customThemes}
+            localCustomTheme={localCustomTheme}
+            onPreview={setPreviewTheme}
+            onSelectTheme={setTheme}
+            onSaveSiteThemes={handleSaveSiteThemes}
+            onSaveLocalTheme={(custom) => {
+              saveVisitorLocalTheme(custom);
+              showToast('Custom color theme applied.', 'ok');
+            }}
+            onClearLocalTheme={() => {
+              clearVisitorLocalTheme();
+              showToast('Custom theme reset.', 'ok');
+            }}
+            onClose={() => setThemeStudioOpen(false)}
+          />
+        )}
 
-      <TranslationsDrawer
-        open={translationsOpen}
-        portfolio={portfolio}
-        ed={ed}
-        onClose={() => setTranslationsOpen(false)}
-        onSaveI18n={handleSaveI18n}
-      />
+        {translationsOpen && (
+          <TranslationsDrawer
+            open={translationsOpen}
+            portfolio={portfolio}
+            ed={ed}
+            onClose={() => setTranslationsOpen(false)}
+            onSaveI18n={handleSaveI18n}
+          />
+        )}
 
-      <ShareMetaDrawer
-        open={shareMetaOpen}
-        portfolio={portfolio}
-        ed={ed}
-        onClose={() => setShareMetaOpen(false)}
-        onSave={handleSaveShareMeta}
-      />
+        {shareMetaOpen && (
+          <ShareMetaDrawer
+            open={shareMetaOpen}
+            portfolio={portfolio}
+            ed={ed}
+            onClose={() => setShareMetaOpen(false)}
+            onSave={handleSaveShareMeta}
+          />
+        )}
 
-      <AdminSettingsDrawer
-        open={settingsOpen}
-        portfolio={portfolio}
-        auth={auth}
-        themes={allThemes}
-        uiLangPref={uiLangPref}
-        ed={ed}
-        onChangeUiLangPref={setUiLangPref}
-        onClose={() => setSettingsOpen(false)}
-        onSaveMeta={handleSaveMeta}
-        onImportJson={importJson}
-        onLogout={logout}
-      />
+        {settingsOpen && (
+          <AdminSettingsDrawer
+            open={settingsOpen}
+            portfolio={portfolio}
+            auth={auth}
+            themes={allThemes}
+            uiLangPref={uiLangPref}
+            ed={ed}
+            onChangeUiLangPref={setUiLangPref}
+            onClose={() => setSettingsOpen(false)}
+            onSaveMeta={handleSaveMeta}
+            onImportJson={importJson}
+            onLogout={logout}
+          />
+        )}
+      </Suspense>
 
       {/* Toast Feedback */}
       {toast && (
