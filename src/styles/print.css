@@ -119,12 +119,11 @@
 
   .md-prose img {
     display: block !important;
-    width: auto !important;
-    max-width: 100% !important;
+    width: 100% !important;
     height: auto !important;
-    max-height: 260px !important;
+    max-height: 220mm !important;
     object-fit: contain !important;
-    margin: 6pt auto !important;
+    margin: 6pt 0 !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
@@ -143,21 +142,16 @@
   }
 
   .print-project-cover-wrap {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
     width: 100% !important;
-    padding: 8pt !important;
     background-color: #f8f8fa !important;
     border-bottom: 1px solid #d4d4d8 !important;
   }
 
   .print-project-cover {
     display: block !important;
-    width: auto !important;
-    max-width: 100% !important;
+    width: 100% !important;
     height: auto !important;
-    max-height: 280px !important;
+    max-height: 170mm !important;
     object-fit: contain !important;
   }
 
@@ -175,47 +169,32 @@
     color: #55555b !important;
   }
 
-  .print-gallery-rows {
+  .print-gallery-list {
     display: flex !important;
     flex-direction: column !important;
-    gap: 8pt !important;
-  }
-
-  .print-gallery-row {
-    display: flex !important;
-    align-items: stretch !important;
-    gap: 8pt !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
+    gap: 10pt !important;
   }
 
   .print-gallery-item {
-    flex: 1 1 0% !important;
-    min-width: 0 !important;
+    width: 100% !important;
     margin: 0 !important;
     border: 1px solid #d4d4d8 !important;
     border-radius: 2px !important;
     background-color: #ffffff !important;
-  }
-
-  .print-gallery-item--half {
-    flex: 0 1 calc(50% - 4pt) !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   .print-gallery-frame {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 6pt !important;
+    width: 100% !important;
     background-color: #f8f8fa !important;
   }
 
   .print-gallery-img {
     display: block !important;
-    width: auto !important;
-    max-width: 100% !important;
+    width: 100% !important;
     height: auto !important;
-    max-height: 220px !important;
+    max-height: 230mm !important;
     object-fit: contain !important;
   }
 
