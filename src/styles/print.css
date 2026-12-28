@@ -85,6 +85,12 @@
     box-shadow: none !important;
     background-color: #ffffff !important;
     border: 1px solid #d4d4d8 !important;
+    overflow: visible !important;
+  }
+
+  .print-avatar {
+    object-fit: contain !important;
+    background-color: #f8f8fa !important;
   }
 
   .studio-tag {
@@ -111,6 +117,18 @@
     margin-bottom: 0.25rem !important;
   }
 
+  .md-prose img {
+    display: block !important;
+    width: auto !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 260px !important;
+    object-fit: contain !important;
+    margin: 6pt auto !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
   /* Full Portfolio print layout */
   .print-projects-full {
     display: flex !important;
@@ -118,11 +136,95 @@
     gap: 12pt !important;
   }
 
-  .print-project-cover {
-    max-height: 185px !important;
+  /* Multi-media project cards allow page breaks between gallery figures so tall galleries never clip */
+  .print-card-multi {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  .print-project-cover-wrap {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     width: 100% !important;
-    object-fit: cover !important;
+    padding: 8pt !important;
+    background-color: #f8f8fa !important;
     border-bottom: 1px solid #d4d4d8 !important;
+  }
+
+  .print-project-cover {
+    display: block !important;
+    width: auto !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 280px !important;
+    object-fit: contain !important;
+  }
+
+  .print-gallery-section {
+    margin-top: 8pt !important;
+    padding-top: 8pt !important;
+    border-top: 1px solid #e4e4e7 !important;
+  }
+
+  .print-gallery-label {
+    margin-bottom: 6pt !important;
+    font-size: 7.5pt !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+    color: #55555b !important;
+  }
+
+  .print-gallery-rows {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8pt !important;
+  }
+
+  .print-gallery-row {
+    display: flex !important;
+    align-items: stretch !important;
+    gap: 8pt !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .print-gallery-item {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    border: 1px solid #d4d4d8 !important;
+    border-radius: 2px !important;
+    background-color: #ffffff !important;
+  }
+
+  .print-gallery-item--half {
+    flex: 0 1 calc(50% - 4pt) !important;
+  }
+
+  .print-gallery-frame {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 6pt !important;
+    background-color: #f8f8fa !important;
+  }
+
+  .print-gallery-img {
+    display: block !important;
+    width: auto !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 220px !important;
+    object-fit: contain !important;
+  }
+
+  .print-gallery-caption {
+    padding: 4pt 6pt !important;
+    border-top: 1px solid #e4e4e7 !important;
+    font-size: 7.5pt !important;
+    line-height: 1.35 !important;
+    color: #3f3f46 !important;
   }
 
   .print-projects-compact {

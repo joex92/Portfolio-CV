@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { FolderPlus, Move } from 'lucide-react';
-import type { Project } from '../../types/portfolio';
+import type { GalleryImage, Project } from '../../types/portfolio';
 import { useSortable } from '../../hooks/useSortable';
 import { ProjectFilters } from './ProjectFilters';
 import { ProjectCard } from './ProjectCard';
@@ -8,6 +8,15 @@ import { MarkdownContent } from './MarkdownContent';
 
 import type { UiStrings } from '../../lib/i18n';
 import type { EditorUiStrings } from '../../lib/editorUi';
+
+/** Groups a project's gallery images into explicit pairs so each PDF print row avoids mid-image page splits. */
+function chunkGalleryRows(items: GalleryImage[], perRow = 2): GalleryImage[][] {
+  const rows: GalleryImage[][] = [];
+  for (let i = 0; i < items.length; i += perRow) {
+    rows.push(items.slice(i, i + perRow));
+  }
+  return rows;
+}
 
 interface ProjectGridProps {
   projects: Project[];
@@ -186,58 +195,110 @@ export function ProjectGrid({
       {/* Dedicated Vector Print View: Full Portfolio Mode */}
       {exportableProjects.length > 0 && (
         <div className="print-only print-projects-full">
-          {exportableProjects.map((project, idx) => (
-            <article key={`print-full-${project.id}`} className="studio-card print-card overflow-hidden">
-              {project.coverImage && (
-                <img
-                  src={project.coverImage}
-                  alt={project.title}
-                  className="print-project-cover"
-                />
-              )}
-              <div className="p-4 space-y-2">
-                <div className="flex items-baseline justify-between gap-4">
-                  <h3 className="text-base font-bold text-[var(--fg)]">
-                    <span className="mr-2 font-mono text-xs text-[var(--fg-faint)]">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    {project.title}
-                  </h3>
-                  <span className="shrink-0 font-mono text-xs text-[var(--fg-faint)]">
-                    {categoryLabels[project.category] || project.category}
-                    {project.year ? ` · ${project.year}` : ''}
-                  </span>
-                </div>
-                {project.role && (
-                  <div className="font-mono text-xs text-[var(--fg-faint)]">{project.role}</div>
-                )}
-                {project.summary && (
-                  <p className="text-sm font-medium text-[var(--fg)]">{project.summary}</p>
-                )}
-                {project.descriptionMarkdown && (
-                  <MarkdownContent markdown={project.descriptionMarkdown} />
-                )}
-                {project.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-1 pt-1">
-                    {project.tags.map((tag) => (
-                      <span key={tag} className="studio-tag">
-                        {tag}
+          {exportableProjects.map((project, idx) => {
+            const galleryItems = project.gallery.filter((g) => g.url.trim());
+            const hasGallery = galleryItems.length > 0;
+            return (
+              <article
+                key={`print-full-${project.id}`}
+                className={`studio-card ${hasGallery ? 'print-card-multi' : 'print-card'}`}
+              >
+                <div className="print-avoid-break">
+                  {project.coverImage && (
+                    <div className="print-project-cover-wrap">
+                      <img
+                        src={project.coverImage}
+                        alt={project.title}
+                        className="print-project-cover"
+                      />
+                    </div>
+                  )}
+                  <div className="p-4 space-y-2">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <h3 className="text-base font-bold text-[var(--fg)]">
+                        <span className="mr-2 font-mono text-xs text-[var(--fg-faint)]">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        {project.title}
+                      </h3>
+                      <span className="shrink-0 font-mono text-xs text-[var(--fg-faint)]">
+                        {categoryLabels[project.category] || project.category}
+                        {project.year ? ` · ${project.year}` : ''}
                       </span>
-                    ))}
+                    </div>
+                    {project.role && (
+                      <div className="font-mono text-xs text-[var(--fg-faint)]">{project.role}</div>
+                    )}
+                    {project.summary && (
+                      <p className="text-sm font-medium text-[var(--fg)]">{project.summary}</p>
+                    )}
+                    {project.descriptionMarkdown && (
+                      <MarkdownContent markdown={project.descriptionMarkdown} />
+                    )}
+                    {project.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-1">
+                        {project.tags.map((tag) => (
+                          <span key={tag} className="studio-tag">
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {project.links.length > 0 && (
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 font-mono text-[11px]">
+                        {project.links.map((link) => (
+                          <a key={link.id} href={link.url}>
+                            {link.label}: {link.url.replace(/^https?:\/\//, '')}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {hasGallery && (
+                  <div className="px-4 pb-4">
+                    <div className="print-gallery-section">
+                      <div className="print-gallery-label font-mono">
+                        Media Gallery ({galleryItems.length})
+                      </div>
+                      <div className="print-gallery-rows">
+                        {chunkGalleryRows(galleryItems, 2).map((row, rowIdx) => (
+                          <div key={`${project.id}-row-${rowIdx}`} className="print-gallery-row">
+                            {row.map((img, colIdx) => {
+                              const mediaIdx = rowIdx * 2 + colIdx;
+                              const isTrailingOdd = galleryItems.length > 1 && row.length === 1;
+                              return (
+                                <figure
+                                  key={img.id || `${project.id}-media-${mediaIdx}`}
+                                  className={`print-gallery-item ${
+                                    isTrailingOdd ? 'print-gallery-item--half' : ''
+                                  }`}
+                                >
+                                  <div className="print-gallery-frame">
+                                    <img
+                                      src={img.url}
+                                      alt={img.caption || `${project.title} — ${mediaIdx + 1}`}
+                                      className="print-gallery-img"
+                                    />
+                                  </div>
+                                  {img.caption && (
+                                    <figcaption className="print-gallery-caption font-mono">
+                                      {img.caption}
+                                    </figcaption>
+                                  )}
+                                </figure>
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 )}
-                {project.links.length > 0 && (
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 font-mono text-[11px]">
-                    {project.links.map((link) => (
-                      <a key={link.id} href={link.url}>
-                        {link.label}: {link.url.replace(/^https?:\/\//, '')}
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
 

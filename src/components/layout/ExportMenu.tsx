@@ -45,7 +45,7 @@ export function ExportMenu({
   /** Closes the menu and invokes native `@media print` vector PDF export in Full or Compact CV mode. */
   const handlePdf = (mode: ExportMode) => {
     setOpen(false);
-    triggerPdfExport(mode);
+    void triggerPdfExport(mode);
   };
 
   /** Dynamically loads `exportDocx` and downloads a structured `.docx` file from live localized JSON. */

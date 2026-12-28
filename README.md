@@ -137,6 +137,7 @@ AlwaysData's free tier provides **1 GB shared disk**, **256 MB RAM**, and **0.25
    - **Command:** `/home/<account>/.bun/bin/bun run server/index.ts` *(or `bun run start` if Bun is on system PATH)*
    - **Working directory:** `/home/<account>/portfolio`
    - **Addresses:** `<account>.alwaysdata.net` or your custom domain
+   - **Hot restart (Advanced configuration):** Leave as **`Not supported`** (AlwaysData performs a fast stop/start when restarting Bun)
    - **SSL:** Enable automatic Let's Encrypt HTTPS in **Web → Sites → Edit** (the server reads `X-Forwarded-Proto: https` to mark session cookies `Secure` and generate `https://` Open Graph URLs).
 
 ### Option 2: Automated Deploy via GitHub Actions
@@ -158,6 +159,54 @@ Configure these **GitHub Repository Secrets & Variables** (*Settings → Secrets
 - Visit `https://<your-domain>/api/health` → returns `{"ok":true,"uptime":...}`.
 - Visit `https://<your-domain>/` → clean public portfolio with server-injected Open Graph / Twitter metadata and zero visible login controls.
 - Visit `https://<your-domain><ADMIN_PATH>`, sign in, and open **Backup & Access** to monitor live **1 GB Disk** usage and **256 MB Server RAM (RSS)** headroom.
+
+---
+
+## Updating the Live Site (New Versions)
+
+What you need to do when shipping updates depends on which files changed:
+
+| What Changed | Rebuild `dist/`? | Restart AlwaysData Site? |
+| :--- | :---: | :---: |
+| **Portfolio content** (edited in live UI → `data/portfolio.json`, `uploads/`) | No | No — live immediately |
+| **Frontend code** (`src/`, `index.html`, CSS) | Yes (locally or CI) | No — server auto-detects updated `dist/index.html` |
+| **Backend code or env** (`server/`, `.env`) | Only if `src/` also changed | Yes — click **Restart** (or auto-restart via API) |
+| **Runtime dependencies** (`package.json`, `bun.lock`) | Yes | Yes — run `bun install --production --frozen-lockfile` + restart |
+
+### Method A: Automated Update via GitHub Actions (Recommended)
+Once your AlwaysData SSH secrets are configured in GitHub:
+```bash
+git add -A
+git commit -m "Describe your update"
+git push origin main
+```
+GitHub Actions automatically runs `bun run typecheck` and `bun run build`, syncs `dist/`, `server/`, `scripts/`, `package.json`, and `bun.lock` to AlwaysData **without touching live `data/`, `uploads/`, or `.env`**, updates production deps, and restarts the User Program (if `ALWAYSDATA_API_KEY` is configured).
+
+### Method B: Manual Update via SSH (`scp` / `rsync`)
+1. **Verify and build locally** (never run `vite build` on AlwaysData's 256 MB server):
+   ```bash
+   bun run typecheck
+   bun run build
+   ```
+2. **Replace `dist/` and sync updated app files** (preserves live `data/`, `uploads/`, and `.env`):
+   - **macOS / Linux / WSL (`rsync`):**
+     ```bash
+     rsync -avz --delete \
+       --exclude 'data/' --exclude 'uploads/' --exclude '.env' --exclude 'node_modules/' \
+       dist server scripts package.json bun.lock \
+       <account>@ssh-<account>.alwaysdata.net:~/portfolio/
+     ```
+   - **Windows PowerShell (`scp`):**
+     ```powershell
+     ssh <account>@ssh-<account>.alwaysdata.net "rm -rf ~/portfolio/dist"
+     scp -r dist server scripts package.json bun.lock <account>@ssh-<account>.alwaysdata.net:~/portfolio/
+     ```
+3. **Apply server/dependency updates (only if needed):**
+   - If `package.json` or `bun.lock` changed, SSH in and run:
+     ```bash
+     ssh <account>@ssh-<account>.alwaysdata.net 'export PATH="$HOME/.bun/bin:$PATH"; cd ~/portfolio && bun install --production --frozen-lockfile'
+     ```
+   - If `server/`, `.env`, or runtime dependencies changed, restart the User Program in AlwaysData (**Web → Sites → Restart**). Frontend-only updates (`dist/`) take effect on browser refresh with no restart required.
 
 ---
 
