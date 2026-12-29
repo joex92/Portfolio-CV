@@ -34,11 +34,16 @@
     min-height: 100vh;
     background-color: var(--bg);
     color: var(--fg);
-    background-image:
+    background-image: var(
+      --bg-image,
       radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 0),
       linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-    background-size: 24px 24px, 40px 40px, 40px 40px;
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)
+    );
+    background-size: var(--bg-size, 24px 24px, 40px 40px, 40px 40px);
+    background-position: var(--bg-position, 0 0);
+    background-repeat: var(--bg-repeat, repeat);
+    background-attachment: var(--bg-attachment, scroll);
     transition: background-color 180ms ease, color 180ms ease;
   }
 
@@ -265,7 +270,8 @@
     font-style: italic;
   }
 
-  .print-only {
+  .print-only,
+  .print-page-bg {
     display: none;
   }
 }

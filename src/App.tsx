@@ -429,6 +429,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <div className="print-page-bg" aria-hidden="true" />
       <Header
         portfolio={localizedPortfolio}
         categoryLabels={categoryLabels}

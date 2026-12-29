@@ -28,13 +28,37 @@ export const CustomThemeColorsSchema = z.object({
 
 export type CustomThemeColors = z.infer<typeof CustomThemeColorsSchema>;
 
+export const BackgroundPatternSchema = z.enum([
+  'dots',
+  'grid',
+  'blueprint',
+  'crosshatch',
+  'scanlines',
+  'isometric',
+  'radial-glow',
+  'linear-gradient',
+  'noise',
+  'image',
+  'none',
+]);
+
+export type BackgroundPattern = z.infer<typeof BackgroundPatternSchema>;
+
+export const BackgroundImageFitSchema = z.enum(['cover', 'contain', 'tile']);
+export type BackgroundImageFit = z.infer<typeof BackgroundImageFitSchema>;
+
 export const CustomThemeSchema = z.object({
   id: z.string().min(1).max(80),
   name: z.string().min(1).max(60),
   polarity: z.enum(['dark', 'light']).default('dark'),
   description: z.string().max(120).default('Custom color palette'),
   radius: z.enum(['0px', '3px', '8px']).default('3px'),
-  gridPattern: z.enum(['dots', 'grid', 'none']).default('dots'),
+  gridPattern: BackgroundPatternSchema.default('dots'),
+  bgSecondary: HexColorSchema.optional(),
+  bgGradientAngle: z.number().min(0).max(360).optional(),
+  bgPatternOpacity: z.number().min(0.04).max(1).optional(),
+  bgImageUrl: z.string().max(500).optional(),
+  bgImageFit: BackgroundImageFitSchema.optional(),
   colors: CustomThemeColorsSchema,
 });
 

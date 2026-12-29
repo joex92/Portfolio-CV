@@ -1,8 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, FileText, Loader2, Printer } from 'lucide-react';
-import type { ExportMode, PortfolioData } from '../../types/portfolio';
+import { Download, FileText, Loader2, Palette, Printer } from 'lucide-react';
+import type { ExportMode, PdfThemeMode, PortfolioData } from '../../types/portfolio';
 import type { EditorUiStrings } from '../../lib/editorUi';
 import { triggerPdfExport } from '../../lib/exportPdf';
+
+const PDF_THEME_STORAGE_KEY = 'portfolio_pdf_theme_mode';
+
+/** Reads the user's preferred PDF color style (`themed` or `paper`) from `localStorage`. */
+function readSavedPdfThemeMode(): PdfThemeMode {
+  try {
+    return localStorage.getItem(PDF_THEME_STORAGE_KEY) === 'paper' ? 'paper' : 'themed';
+  } catch {
+    return 'themed';
+  }
+}
 
 interface ExportMenuProps {
   portfolio: PortfolioData;
@@ -21,6 +32,7 @@ export function ExportMenu({
   onNotify,
 }: ExportMenuProps) {
   const [open, setOpen] = useState(false);
+  const [pdfThemeMode, setPdfThemeMode] = useState<PdfThemeMode>(() => readSavedPdfThemeMode());
   const [exportingDocx, setExportingDocx] = useState<ExportMode | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -42,10 +54,21 @@ export function ExportMenu({
     };
   }, [open]);
 
+  /** Updates and persists whether PDF exports keep the active theme/background or use white paper. */
+  const handleTogglePdfTheme = (keepTheme: boolean) => {
+    const next: PdfThemeMode = keepTheme ? 'themed' : 'paper';
+    setPdfThemeMode(next);
+    try {
+      localStorage.setItem(PDF_THEME_STORAGE_KEY, next);
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
   /** Closes the menu and invokes native `@media print` vector PDF export in Full or Compact CV mode. */
   const handlePdf = (mode: ExportMode) => {
     setOpen(false);
-    void triggerPdfExport(mode);
+    void triggerPdfExport(mode, pdfThemeMode);
   };
 
   /** Dynamically loads `exportDocx` and downloads a structured `.docx` file from live localized JSON. */
@@ -89,6 +112,26 @@ export function ExportMenu({
           <div className="px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-[var(--fg-faint)]">
             {ed.pdfVectorHeading}
           </div>
+
+          <label className="mx-1.5 mb-1 flex cursor-pointer items-start gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-xs">
+            <input
+              type="checkbox"
+              checked={pdfThemeMode === 'themed'}
+              onChange={(e) => handleTogglePdfTheme(e.target.checked)}
+              className="mt-0.5"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 font-medium text-[var(--fg)]">
+                <Palette className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <span>Keep theme &amp; background</span>
+              </div>
+              <div className="text-[10px] leading-snug text-[var(--fg-faint)]">
+                {pdfThemeMode === 'themed'
+                  ? 'Enable "Background graphics" in Print dialog for full color & pattern'
+                  : 'Ink-saving white paper & black text'}
+              </div>
+            </div>
+          </label>
           <button
             type="button"
             role="menuitem"

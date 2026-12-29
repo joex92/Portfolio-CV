@@ -1,13 +1,22 @@
 import { useEffect, useState } from 'react';
-import { Copy, Plus, RotateCcw, Sparkles, Star, Trash2 } from 'lucide-react';
-import type { CustomTheme, CustomThemeColors, ThemeId } from '../../types/portfolio';
+import { Copy, Image as ImageIcon, Plus, RotateCcw, Sparkles, Star, Trash2 } from 'lucide-react';
+import type {
+  BackgroundImageFit,
+  BackgroundPattern,
+  CustomTheme,
+  CustomThemeColors,
+  ThemeId,
+} from '../../types/portfolio';
 import type { EditorUiStrings } from '../../lib/editorUi';
 import {
+  BACKGROUND_PATTERN_OPTIONS,
+  buildBackgroundLayerVars,
   BUILT_IN_THEMES,
   getContrastingInk,
   LOCAL_CUSTOM_THEME_ID,
 } from '../../lib/themes';
 import { SlideOverDrawer } from './SlideOverDrawer';
+import { ImageUploader } from './ImageUploader';
 
 interface ThemeEditorDrawerProps {
   open: boolean;
@@ -143,6 +152,11 @@ export function ThemeEditorDrawer({
       polarity: preset.polarity,
       radius: preset.radius,
       gridPattern: preset.gridPattern,
+      bgSecondary: undefined,
+      bgGradientAngle: undefined,
+      bgPatternOpacity: undefined,
+      bgImageUrl: undefined,
+      bgImageFit: undefined,
       colors: { ...preset.colors },
     }));
   };
@@ -163,11 +177,22 @@ export function ThemeEditorDrawer({
   const handleSave = async (makeDefault = false) => {
     if (!draft.name.trim()) return;
 
+    const validSecondary =
+      draft.bgSecondary && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(draft.bgSecondary)
+        ? draft.bgSecondary
+        : undefined;
+
+    const normalizedDraft: CustomTheme = {
+      ...draft,
+      name: draft.name.trim(),
+      bgSecondary: validSecondary,
+      bgImageUrl: draft.bgImageUrl?.trim() || undefined,
+    };
+
     if (!isAdmin) {
       onSaveLocalTheme({
-        ...draft,
+        ...normalizedDraft,
         id: LOCAL_CUSTOM_THEME_ID,
-        name: draft.name.trim(),
       });
       onClose();
       return;
@@ -176,9 +201,8 @@ export function ThemeEditorDrawer({
     setSaving(true);
     try {
       const cleaned: CustomTheme = {
-        ...draft,
+        ...normalizedDraft,
         id: editingId || `custom-${Date.now().toString(36)}`,
-        name: draft.name.trim(),
       };
       const exists = siteCustomThemes.some((t) => t.id === cleaned.id);
       const nextList = exists
@@ -215,6 +239,33 @@ export function ThemeEditorDrawer({
   };
 
   const accentContrastInk = getContrastingInk(draft.colors.accent);
+  const previewBgLayer = buildBackgroundLayerVars(draft);
+  const patternOpacity =
+    typeof draft.bgPatternOpacity === 'number'
+      ? draft.bgPatternOpacity
+      : draft.gridPattern === 'image'
+        ? 0.35
+        : draft.polarity === 'dark'
+          ? 0.16
+          : 0.13;
+
+  /** Updates the selected background pattern and sets a sensible default opacity when switching to/from image mode. */
+  const handleSelectBackgroundPattern = (pattern: BackgroundPattern) => {
+    setDraft((prev) => ({
+      ...prev,
+      gridPattern: pattern,
+      bgPatternOpacity:
+        pattern === 'image'
+          ? prev.gridPattern === 'image'
+            ? prev.bgPatternOpacity ?? 0.35
+            : 0.35
+          : prev.gridPattern === 'image'
+            ? prev.polarity === 'dark'
+              ? 0.16
+              : 0.13
+            : prev.bgPatternOpacity,
+    }));
+  };
 
   return (
     <SlideOverDrawer
@@ -434,8 +485,8 @@ export function ThemeEditorDrawer({
           </div>
         </div>
 
-        {/* Polarity, Radius & Background Pattern */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {/* Polarity & Corner Radius */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label className="block font-mono text-xs uppercase tracking-wider text-[var(--fg-muted)]">
               Mode Polarity
@@ -471,55 +522,260 @@ export function ThemeEditorDrawer({
               <option value="8px">Soft (8px)</option>
             </select>
           </div>
-
-          <div className="space-y-1.5">
-            <label className="block font-mono text-xs uppercase tracking-wider text-[var(--fg-muted)]">
-              Backdrop Texture
-            </label>
-            <select
-              value={draft.gridPattern}
-              onChange={(e) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  gridPattern: e.target.value as CustomTheme['gridPattern'],
-                }))
-              }
-              className="studio-select"
-            >
-              <option value="dots">Technical Dots</option>
-              <option value="grid">Drafting Grid</option>
-              <option value="none">Solid Clean</option>
-            </select>
-          </div>
         </div>
 
-        {/* Compact Live Swatch Card Preview */}
-        <div
-          className="rounded-[var(--radius)] border p-4 space-y-2"
-          style={{
-            backgroundColor: draft.colors.bgElevated,
-            borderColor: draft.colors.border,
-            color: draft.colors.fg,
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[11px]" style={{ color: draft.colors.accent }}>
-              PREVIEW // {draft.name || 'CUSTOM THEME'}
+        {/* Visual Background Style Picker (11 options including gradients, textures, and custom image) */}
+        <div className="space-y-3 border-t border-[var(--border)] pt-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-xs uppercase tracking-wider text-[var(--fg-muted)]">
+              Background Style &amp; Texture
             </span>
-            <span
-              className="rounded px-2 py-0.5 font-mono text-[10px] font-semibold"
-              style={{
-                backgroundColor: draft.colors.accent,
-                color: accentContrastInk,
-              }}
-            >
-              Auto-Contrast Badge
+            <span className="font-mono text-[10px] text-[var(--fg-faint)]">
+              Also appears in Themed PDF export
             </span>
           </div>
-          <p className="text-xs" style={{ color: draft.colors.fgMuted }}>
-            Derived borders, faint metadata, and accent button ink automatically adjust for crisp
-            readability across web views.
-          </p>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {BACKGROUND_PATTERN_OPTIONS.map((opt) => {
+              const selected = draft.gridPattern === opt.id;
+              const tileLayer = buildBackgroundLayerVars({
+                ...draft,
+                gridPattern: opt.id,
+                bgPatternOpacity:
+                  opt.id === draft.gridPattern
+                    ? draft.bgPatternOpacity
+                    : opt.id === 'image'
+                      ? 0.45
+                      : draft.polarity === 'dark'
+                        ? 0.22
+                        : 0.18,
+              });
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleSelectBackgroundPattern(opt.id)}
+                  className="overflow-hidden rounded-[var(--radius)] border text-left transition-all hover:border-[var(--accent)]"
+                  style={{
+                    borderColor: selected ? 'var(--accent)' : 'var(--border)',
+                    boxShadow: selected ? '0 0 0 1px var(--accent)' : undefined,
+                  }}
+                >
+                  <div
+                    className="flex h-11 w-full items-center justify-center border-b border-[var(--border)]"
+                    style={{
+                      backgroundColor: draft.colors.bg,
+                      backgroundImage: tileLayer.image,
+                      backgroundSize: tileLayer.size,
+                      backgroundPosition: tileLayer.position,
+                      backgroundRepeat: tileLayer.repeat,
+                    }}
+                  >
+                    {opt.id === 'image' && !draft.bgImageUrl && (
+                      <ImageIcon className="h-4 w-4 opacity-60" style={{ color: draft.colors.fg }} />
+                    )}
+                  </div>
+                  <div className="bg-[var(--bg)] px-2 py-1.5">
+                    <div className="truncate text-[11px] font-semibold text-[var(--fg)]">
+                      {opt.label}
+                    </div>
+                    <div className="truncate font-mono text-[9px] text-[var(--fg-faint)]">
+                      {opt.hint}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Contextual Background Tuning Controls */}
+          {(draft.gridPattern === 'linear-gradient' || draft.gridPattern === 'radial-glow') && (
+            <div className="grid grid-cols-1 gap-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] p-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="block font-mono text-[11px] uppercase tracking-wider text-[var(--fg-muted)]">
+                  {draft.gridPattern === 'linear-gradient'
+                    ? 'Second Gradient Color'
+                    : 'Ambient Glow Color'}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={draft.bgSecondary || draft.colors.accent}
+                    onChange={(e) =>
+                      setDraft((prev) => ({ ...prev, bgSecondary: e.target.value }))
+                    }
+                    className="h-9 w-10 cursor-pointer rounded-[var(--radius)] border border-[var(--border)] bg-transparent p-0.5"
+                  />
+                  <input
+                    type="text"
+                    value={draft.bgSecondary || ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === '' || /^#[0-9a-fA-F]{0,6}$/.test(val)) {
+                        setDraft((prev) => ({ ...prev, bgSecondary: val || undefined }));
+                      }
+                    }}
+                    placeholder="Auto from accent"
+                    className="studio-input min-h-[34px] flex-1 px-2 font-mono text-xs"
+                  />
+                </div>
+              </div>
+
+              {draft.gridPattern === 'linear-gradient' && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-[var(--fg-muted)]">
+                    <span>Gradient Angle</span>
+                    <span className="text-[var(--accent)]">{draft.bgGradientAngle ?? 135}°</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={360}
+                    step={5}
+                    value={draft.bgGradientAngle ?? 135}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        bgGradientAngle: Number(e.target.value),
+                      }))
+                    }
+                    className="w-full accent-[var(--accent)]"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {draft.gridPattern === 'image' && (
+            <div className="space-y-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] p-3.5">
+              {isAdmin ? (
+                <ImageUploader
+                  label="Custom Background Image"
+                  value={draft.bgImageUrl || ''}
+                  onChange={(url) => setDraft((prev) => ({ ...prev, bgImageUrl: url }))}
+                  preset="cover"
+                  maxSizeMB={0.45}
+                />
+              ) : (
+                <div className="space-y-1.5">
+                  <label className="block font-mono text-xs uppercase tracking-wider text-[var(--fg-muted)]">
+                    Background Image URL
+                  </label>
+                  <input
+                    type="text"
+                    value={draft.bgImageUrl || ''}
+                    onChange={(e) =>
+                      setDraft((prev) => ({ ...prev, bgImageUrl: e.target.value }))
+                    }
+                    placeholder="https://... or /uploads/..."
+                    className="studio-input font-mono text-xs"
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--fg-muted)]">
+                  Image Fit
+                </span>
+                <div className="flex gap-1.5">
+                  {(
+                    [
+                      { id: 'cover', label: 'Cover (Fill)' },
+                      { id: 'contain', label: 'Contain' },
+                      { id: 'tile', label: 'Tile Pattern' },
+                    ] as { id: BackgroundImageFit; label: string }[]
+                  ).map((fitOpt) => {
+                    const active = (draft.bgImageFit || 'cover') === fitOpt.id;
+                    return (
+                      <button
+                        key={fitOpt.id}
+                        type="button"
+                        onClick={() =>
+                          setDraft((prev) => ({ ...prev, bgImageFit: fitOpt.id }))
+                        }
+                        className="studio-btn min-h-[30px] px-2.5 font-mono text-[11px]"
+                        style={
+                          active
+                            ? {
+                                borderColor: 'var(--accent)',
+                                backgroundColor: 'var(--accent-soft)',
+                              }
+                            : undefined
+                        }
+                      >
+                        {fitOpt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {draft.gridPattern !== 'none' && draft.gridPattern !== 'linear-gradient' && (
+            <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] p-3 space-y-1.5">
+              <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-[var(--fg-muted)]">
+                <span>
+                  {draft.gridPattern === 'image' ? 'Background Image Visibility' : 'Texture Intensity'}
+                </span>
+                <span className="text-[var(--accent)]">{Math.round(patternOpacity * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min={draft.gridPattern === 'image' ? 0.1 : 0.04}
+                max={draft.gridPattern === 'image' ? 1 : 0.6}
+                step={0.02}
+                value={patternOpacity}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    bgPatternOpacity: Number(e.target.value),
+                  }))
+                }
+                className="w-full accent-[var(--accent)]"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Compact Live Swatch Card Preview over Active Background */}
+        <div
+          className="rounded-[var(--radius)] border border-[var(--border)] p-4"
+          style={{
+            backgroundColor: draft.colors.bg,
+            backgroundImage: previewBgLayer.image,
+            backgroundSize: previewBgLayer.size,
+            backgroundPosition: previewBgLayer.position,
+            backgroundRepeat: previewBgLayer.repeat,
+          }}
+        >
+          <div
+            className="rounded-[var(--radius)] border p-4 space-y-2"
+            style={{
+              backgroundColor: draft.colors.bgElevated,
+              borderColor: draft.colors.border,
+              color: draft.colors.fg,
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[11px]" style={{ color: draft.colors.accent }}>
+                PREVIEW // {draft.name || 'CUSTOM THEME'}
+              </span>
+              <span
+                className="rounded px-2 py-0.5 font-mono text-[10px] font-semibold"
+                style={{
+                  backgroundColor: draft.colors.accent,
+                  color: accentContrastInk,
+                }}
+              >
+                Auto-Contrast Badge
+              </span>
+            </div>
+            <p className="text-xs" style={{ color: draft.colors.fgMuted }}>
+              Derived borders, faint metadata, and accent button ink automatically adjust for crisp
+              readability across web views and themed PDF exports.
+            </p>
+          </div>
         </div>
       </div>
     </SlideOverDrawer>

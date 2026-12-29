@@ -1,9 +1,30 @@
 import type {
+  BackgroundPattern,
   BuiltInThemeId,
   CustomTheme,
   CustomThemeColors,
   ThemeId,
 } from '../types/portfolio';
+
+export interface BackgroundPatternOption {
+  id: BackgroundPattern;
+  label: string;
+  hint: string;
+}
+
+export const BACKGROUND_PATTERN_OPTIONS: BackgroundPatternOption[] = [
+  { id: 'dots', label: 'Technical Dots', hint: 'Fine dot matrix' },
+  { id: 'grid', label: 'Drafting Grid', hint: '40px square grid' },
+  { id: 'blueprint', label: 'Blueprint Grid', hint: 'Major + minor drafting lines' },
+  { id: 'crosshatch', label: 'Diagonal Hatch', hint: '45° architectural hatch' },
+  { id: 'scanlines', label: 'CRT Scanlines', hint: 'Oscilloscope horizontal lines' },
+  { id: 'isometric', label: 'Isometric Mesh', hint: '60°/120° geometric lattice' },
+  { id: 'radial-glow', label: 'Ambient Glow', hint: 'Soft spotlight wash' },
+  { id: 'linear-gradient', label: 'Studio Gradient', hint: 'Directional 2-tone wash' },
+  { id: 'noise', label: 'Paper Grain', hint: 'Subtle tactile film grain' },
+  { id: 'image', label: 'Custom Image', hint: 'Uploaded or library artwork' },
+  { id: 'none', label: 'Solid Clean', hint: 'Flat color only' },
+];
 
 export interface ThemeDefinition {
   id: ThemeId;
@@ -13,7 +34,7 @@ export interface ThemeDefinition {
   swatches: [string, string, string]; // [bg, fg, accent]
   builtIn: boolean;
   radius: '0px' | '3px' | '8px';
-  gridPattern: 'dots' | 'grid' | 'none';
+  gridPattern: BackgroundPattern;
   colors: CustomThemeColors;
 }
 
@@ -218,12 +239,245 @@ export const CUSTOM_CSS_VAR_KEYS = [
   '--warning',
   '--grid-dot',
   '--grid-line',
+  '--bg-image',
+  '--bg-size',
+  '--bg-position',
+  '--bg-repeat',
+  '--bg-attachment',
   '--radius',
   '--border-w',
   '--shadow-drawer',
 ] as const;
 
-/** Computes the full map of CSS custom properties for a `CustomTheme` from its 6 core colors. */
+/** Sanitizes a URL for safe embedding inside a CSS `url("...")` background declaration. */
+function sanitizeCssUrl(raw: string): string {
+  return raw.trim().replace(/["'\\()\r\n]/g, '');
+}
+
+/** Builds an inline SVG fractal-noise data URI tile for tactile paper/film grain backgrounds. */
+function buildNoiseDataUri(isDark: boolean, opacity: number): string {
+  const fill = isDark ? '%23ffffff' : '%23000000';
+  const clamped = Math.max(0.03, Math.min(0.45, opacity)).toFixed(2);
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'>` +
+    `<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/></filter>` +
+    `<rect width='180' height='180' filter='url(%23n)' opacity='${clamped}' fill='${fill}'/>` +
+    `</svg>`;
+  return `url("data:image/svg+xml,${svg}")`;
+}
+
+/** Computes CSS background layer properties (`--bg-image`, `--bg-size`, `--bg-position`, `--bg-repeat`, `--bg-attachment`) for a theme. */
+export function buildBackgroundLayerVars(theme: Pick<
+  CustomTheme,
+  | 'colors'
+  | 'polarity'
+  | 'gridPattern'
+  | 'bgSecondary'
+  | 'bgGradientAngle'
+  | 'bgPatternOpacity'
+  | 'bgImageUrl'
+  | 'bgImageFit'
+>): {
+  image: string;
+  size: string;
+  position: string;
+  repeat: string;
+  attachment: string;
+} {
+  const isDark = theme.polarity === 'dark';
+  const baseBg = normalizeHex(theme.colors.bg);
+  const accent = normalizeHex(theme.colors.accent);
+  const fg = normalizeHex(theme.colors.fg);
+  const secondary = theme.bgSecondary
+    ? normalizeHex(theme.bgSecondary)
+    : mixHex(baseBg, accent, isDark ? 0.24 : 0.14);
+  const angle = typeof theme.bgGradientAngle === 'number' ? theme.bgGradientAngle : 135;
+  const intensity =
+    typeof theme.bgPatternOpacity === 'number'
+      ? Math.max(0.04, Math.min(1, theme.bgPatternOpacity))
+      : isDark
+        ? 0.16
+        : 0.13;
+
+  switch (theme.gridPattern) {
+    case 'none':
+      return {
+        image: 'none',
+        size: 'auto',
+        position: '0 0',
+        repeat: 'repeat',
+        attachment: 'scroll',
+      };
+
+    case 'dots': {
+      const dotColor = hexAlpha(fg, intensity);
+      return {
+        image: `radial-gradient(circle at 1px 1px, ${dotColor} 1.15px, transparent 0)`,
+        size: '24px 24px',
+        position: '0 0',
+        repeat: 'repeat',
+        attachment: 'scroll',
+      };
+    }
+
+    case 'grid': {
+      const lineColor = hexAlpha(accent, Math.min(0.85, intensity * 0.85));
+      return {
+        image: `linear-gradient(to right, ${lineColor} 1px, transparent 1px), linear-gradient(to bottom, ${lineColor} 1px, transparent 1px)`,
+        size: '40px 40px, 40px 40px',
+        position: '0 0',
+        repeat: 'repeat',
+        attachment: 'scroll',
+      };
+    }
+
+    case 'blueprint': {
+      const major = hexAlpha(accent, Math.min(0.9, intensity * 1.15));
+      const minor = hexAlpha(accent, Math.min(0.6, intensity * 0.45));
+      return {
+        image: [
+          `linear-gradient(to right, ${major} 1px, transparent 1px)`,
+          `linear-gradient(to bottom, ${major} 1px, transparent 1px)`,
+          `linear-gradient(to right, ${minor} 1px, transparent 1px)`,
+          `linear-gradient(to bottom, ${minor} 1px, transparent 1px)`,
+        ].join(', '),
+        size: '80px 80px, 80px 80px, 20px 20px, 20px 20px',
+        position: '0 0',
+        repeat: 'repeat',
+        attachment: 'scroll',
+      };
+    }
+
+    case 'crosshatch': {
+      const lineA = hexAlpha(fg, Math.min(0.75, intensity * 0.7));
+      const lineB = hexAlpha(accent, Math.min(0.65, intensity * 0.45));
+      return {
+        image: [
+          `repeating-linear-gradient(45deg, ${lineA} 0px, ${lineA} 1px, transparent 1px, transparent 18px)`,
+          `repeating-linear-gradient(-45deg, ${lineB} 0px, ${lineB} 1px, transparent 1px, transparent 18px)`,
+        ].join(', '),
+        size: 'auto',
+        position: '0 0',
+        repeat: 'repeat',
+        attachment: 'scroll',
+      };
+    }
+
+    case 'scanlines': {
+      const scan = hexAlpha(accent, Math.min(0.8, intensity * 0.8));
+      return {
+        image: `repeating-linear-gradient(0deg, ${scan} 0px, ${scan} 1px, transparent 1px, transparent 5px)`,
+        size: 'auto',
+        position: '0 0',
+        repeat: 'repeat',
+        attachment: 'scroll',
+      };
+    }
+
+    case 'isometric': {
+      const iso = hexAlpha(accent, Math.min(0.8, intensity * 0.75));
+      return {
+        image: [
+          `repeating-linear-gradient(30deg, ${iso} 0px, ${iso} 1px, transparent 1px, transparent 28px)`,
+          `repeating-linear-gradient(150deg, ${iso} 0px, ${iso} 1px, transparent 1px, transparent 28px)`,
+        ].join(', '),
+        size: 'auto',
+        position: '0 0',
+        repeat: 'repeat',
+        attachment: 'scroll',
+      };
+    }
+
+    case 'radial-glow': {
+      const glowAlpha = Math.max(0.12, Math.min(0.85, intensity * 1.65));
+      const glowA = hexAlpha(secondary, glowAlpha);
+      const glowB = hexAlpha(accent, glowAlpha * 0.55);
+      return {
+        image: [
+          `radial-gradient(ellipse 75% 55% at 15% 8%, ${glowA} 0%, transparent 70%)`,
+          `radial-gradient(ellipse 65% 50% at 88% 92%, ${glowB} 0%, transparent 72%)`,
+        ].join(', '),
+        size: '100% 100%',
+        position: '0 0',
+        repeat: 'no-repeat',
+        attachment: 'fixed',
+      };
+    }
+
+    case 'linear-gradient': {
+      return {
+        image: `linear-gradient(${angle}deg, ${baseBg} 0%, ${secondary} 100%)`,
+        size: '100% 100%',
+        position: '0 0',
+        repeat: 'no-repeat',
+        attachment: 'fixed',
+      };
+    }
+
+    case 'noise': {
+      return {
+        image: buildNoiseDataUri(isDark, Math.min(0.45, intensity * 1.1)),
+        size: '180px 180px',
+        position: '0 0',
+        repeat: 'repeat',
+        attachment: 'scroll',
+      };
+    }
+
+    case 'image': {
+      const safeUrl = sanitizeCssUrl(theme.bgImageUrl || '');
+      if (!safeUrl) {
+        return {
+          image: 'none',
+          size: 'auto',
+          position: '0 0',
+          repeat: 'repeat',
+          attachment: 'scroll',
+        };
+      }
+      // bgPatternOpacity controls image visibility (e.g. 0.35 = 35% image, 65% baseBg veil)
+      const visibility =
+        typeof theme.bgPatternOpacity === 'number'
+          ? Math.max(0.08, Math.min(1, theme.bgPatternOpacity))
+          : 0.35;
+      const veilAlpha = Number((1 - visibility).toFixed(2));
+      const veil = hexAlpha(baseBg, veilAlpha);
+      const fit = theme.bgImageFit || 'cover';
+      const layers =
+        veilAlpha > 0
+          ? `linear-gradient(${veil}, ${veil}), url("${safeUrl}")`
+          : `url("${safeUrl}")`;
+
+      if (fit === 'tile') {
+        return {
+          image: layers,
+          size: veilAlpha > 0 ? 'auto, auto' : 'auto',
+          position: '0 0',
+          repeat: 'repeat',
+          attachment: 'scroll',
+        };
+      }
+      if (fit === 'contain') {
+        return {
+          image: layers,
+          size: veilAlpha > 0 ? '100% 100%, contain' : 'contain',
+          position: 'center center',
+          repeat: 'no-repeat',
+          attachment: 'fixed',
+        };
+      }
+      return {
+        image: layers,
+        size: veilAlpha > 0 ? '100% 100%, cover' : 'cover',
+        position: 'center center',
+        repeat: 'no-repeat',
+        attachment: 'fixed',
+      };
+    }
+  }
+}
+
+/** Computes the full map of CSS custom properties for a `CustomTheme` from its core colors and background settings. */
 export function buildCustomThemeCssVars(theme: CustomTheme): Record<string, string> {
   const { colors, polarity, radius, gridPattern } = theme;
   const isDark = polarity === 'dark';
@@ -238,6 +492,8 @@ export function buildCustomThemeCssVars(theme: CustomTheme): Record<string, stri
     gridPattern === 'dots' ? hexAlpha(colors.fg, isDark ? 0.14 : 0.11) : 'transparent';
   const gridLine =
     gridPattern === 'grid' ? hexAlpha(colors.accent, isDark ? 0.1 : 0.09) : 'transparent';
+
+  const bgLayer = buildBackgroundLayerVars(theme);
 
   return {
     '--bg': normalizeHex(colors.bg),
@@ -257,6 +513,11 @@ export function buildCustomThemeCssVars(theme: CustomTheme): Record<string, stri
     '--warning': isDark ? '#fbbf24' : '#d97706',
     '--grid-dot': gridDot,
     '--grid-line': gridLine,
+    '--bg-image': bgLayer.image,
+    '--bg-size': bgLayer.size,
+    '--bg-position': bgLayer.position,
+    '--bg-repeat': bgLayer.repeat,
+    '--bg-attachment': bgLayer.attachment,
     '--radius': radius,
     '--border-w': radius === '0px' ? '1.5px' : '1px',
     '--shadow-drawer': isDark

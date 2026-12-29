@@ -2,6 +2,8 @@
 export type {
   BuiltInThemeId,
   ThemeId,
+  BackgroundPattern,
+  BackgroundImageFit,
   CustomThemeColors,
   CustomTheme,
   LinkItem,
@@ -55,3 +57,4 @@ export interface UploadedFileItem {
 }
 
 export type ExportMode = 'full' | 'compact';
+export type PdfThemeMode = 'themed' | 'paper';
