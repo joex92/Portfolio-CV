@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Moon, Palette, SlidersHorizontal, Sun } from 'lucide-react';
 import type { ThemeId } from '../../types/portfolio';
-import type { ThemeDefinition } from '../../lib/themes';
+import {
+  getThemeDefinitionSwatches,
+  type ColorMode,
+  type ThemeDefinition,
+} from '../../lib/themes';
 import type { EditorUiStrings } from '../../lib/editorUi';
 
 interface ThemeSwitcherProps {
@@ -51,10 +55,12 @@ export function ThemeSwitcher({
 
   const builtIn = themes.filter((t) => t.builtIn);
   const custom = themes.filter((t) => !t.builtIn);
+  const activeMode: ColorMode = isDark ? 'dark' : 'light';
 
-  /** Renders a selectable theme menu item with its 3-color swatch preview and active checkmark. */
+  /** Renders a selectable theme menu item with its 3-color swatch preview and active Dark/Light badge. */
   const renderItem = (preset: ThemeDefinition) => {
     const active = preset.id === theme;
+    const swatches = getThemeDefinitionSwatches(preset, active ? activeMode : preset.polarity);
     return (
       <button
         key={preset.id}
@@ -72,14 +78,21 @@ export function ThemeSwitcher({
         }}
       >
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--fg)]">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--fg)]">
             <span className="truncate">{preset.name}</span>
-            {active && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />}
+            {active && (
+              <>
+                <span className="shrink-0 rounded border border-[var(--border)] bg-[var(--bg)] px-1 py-0.25 font-mono text-[9px] uppercase text-[var(--accent)]">
+                  {activeMode}
+                </span>
+                <Check className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+              </>
+            )}
           </div>
           <div className="truncate text-[11px] text-[var(--fg-faint)]">{preset.description}</div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {preset.swatches.map((hex, i) => (
+          {swatches.map((hex, i) => (
             <span
               key={i}
               className="h-3.5 w-3.5 rounded-full border border-black/25"
@@ -97,8 +110,10 @@ export function ThemeSwitcher({
         type="button"
         onClick={onToggleLightDark}
         className="studio-btn px-2.5"
-        title={isDark ? 'Switch to Light theme' : 'Switch to Dark theme'}
-        aria-label={isDark ? 'Switch to Light theme' : 'Switch to Dark theme'}
+        title={isDark ? 'Switch current theme to Light mode' : 'Switch current theme to Dark mode'}
+        aria-label={
+          isDark ? 'Switch current theme to Light mode' : 'Switch current theme to Dark mode'
+        }
       >
         {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       </button>

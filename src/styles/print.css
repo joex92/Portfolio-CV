@@ -35,24 +35,41 @@
     min-height: auto !important;
   }
 
-  /* Full-page fixed backdrop repeats the exact theme canvas & texture/image across every PDF page */
-  .print-page-bg {
+  /* Default (Continuous across pages): spans full printable document so page 2..N continue seamlessly */
+  .site-bg-root {
     display: block !important;
-    position: fixed !important;
+    position: absolute !important;
     inset: 0 !important;
+    height: 100% !important;
     z-index: -1 !important;
+    overflow: hidden !important;
     pointer-events: none !important;
     background-color: var(--bg) !important;
-    background-image: var(
-      --bg-image,
-      radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 0),
-      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)
-    ) !important;
-    background-size: var(--bg-size, 24px 24px, 40px 40px, 40px 40px) !important;
-    background-position: var(--bg-position, 0 0) !important;
-    background-repeat: var(--bg-repeat, repeat) !important;
-    background-attachment: scroll !important;
+  }
+
+  .site-bg-layer {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    min-height: 100% !important;
+    transform: none !important;
+    animation: none !important;
+    --bg-scroll-offset: 0px !important;
+    background-position: var(--bg-pos-x, 50%) var(--bg-pos-y, 50%) !important;
+  }
+
+  /* Optional Repeat-Per-Page mode: fixes the framed viewport background identically on every PDF page */
+  html[data-print-bg='repeat-page'] .site-bg-root {
+    position: fixed !important;
+    inset: 0 !important;
+    height: auto !important;
+  }
+
+  html[data-print-bg='repeat-page'] .site-bg-layer {
+    top: 0 !important;
+    inset: 0 !important;
+    height: 100% !important;
   }
 
   /* Optional Printer-Friendly White Paper mode */
@@ -62,6 +79,8 @@
     color-scheme: light !important;
     --bg: #ffffff !important;
     --bg-elevated: #ffffff !important;
+    --card-bg: #ffffff !important;
+    --card-blur: 0px !important;
     --bg-subtle: #f4f4f5 !important;
     --fg: #111111 !important;
     --fg-muted: #2d2d30 !important;
@@ -74,6 +93,7 @@
     --radius: 2px !important;
     --border-w: 1px !important;
     --bg-image: none !important;
+    --bg-filter: none !important;
     --grid-dot: transparent !important;
     --grid-line: transparent !important;
 
@@ -82,7 +102,7 @@
     color: #111111 !important;
   }
 
-  html[data-print-theme='paper'] .print-page-bg {
+  html[data-print-theme='paper'] .site-bg-root {
     display: none !important;
   }
 
@@ -141,7 +161,9 @@
 
   .studio-card {
     box-shadow: none !important;
-    background-color: var(--bg-elevated) !important;
+    background-color: var(--card-bg, var(--bg-elevated)) !important;
+    backdrop-filter: blur(var(--card-blur, 0px)) !important;
+    -webkit-backdrop-filter: blur(var(--card-blur, 0px)) !important;
     border: var(--border-w, 1px) solid var(--border) !important;
     overflow: visible !important;
   }

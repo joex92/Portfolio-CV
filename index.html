@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="studio-dark">
+<html lang="en" data-theme="studio-dark" data-mode="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,8 +16,15 @@
     <script>
       (function () {
         var builtIn = ['studio-dark', 'gallery-light', 'synth-amber', 'blueprint-cyan', 'brutalist-mono'];
+        var lightDefaults = ['gallery-light', 'brutalist-mono'];
         try {
           var saved = localStorage.getItem('portfolio_theme');
+          var savedMode = localStorage.getItem('portfolio_theme_mode');
+          if (savedMode === 'dark' || savedMode === 'light') {
+            document.documentElement.dataset.mode = savedMode;
+          } else if (saved && lightDefaults.indexOf(saved) !== -1) {
+            document.documentElement.dataset.mode = 'light';
+          }
           if (saved) {
             document.documentElement.dataset.theme = saved;
             if (builtIn.indexOf(saved) === -1) {
@@ -31,6 +38,13 @@
                     }
                   });
                 }
+              }
+              var customCss = localStorage.getItem('portfolio_theme_custom_css');
+              if (customCss) {
+                var styleTag = document.createElement('style');
+                styleTag.id = 'portfolio-theme-custom-css';
+                styleTag.textContent = customCss;
+                document.head.appendChild(styleTag);
               }
             }
           }

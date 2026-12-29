@@ -1,9 +1,12 @@
 /* ==========================================================================
-   Art & Tech Portfolio — 5 Switchable Color Themes via html[data-theme]
+   Art & Tech Portfolio — 5 Built-In Themes, Each With Hand-Tuned Dark & Light Modes
+   Controlled via html[data-theme="..."] and html[data-mode="dark" | "light"]
    ========================================================================== */
 
+/* 1. Studio (Default: Dark) */
 :root,
-html[data-theme='studio-dark'] {
+html[data-theme='studio-dark'],
+html[data-theme='studio-dark'][data-mode='dark'] {
   color-scheme: dark;
   --bg: #0b0d11;
   --bg-elevated: #12151c;
@@ -27,7 +30,33 @@ html[data-theme='studio-dark'] {
   --shadow-drawer: 0 24px 60px rgba(0, 0, 0, 0.65);
 }
 
-html[data-theme='gallery-light'] {
+html[data-theme='studio-dark'][data-mode='light'] {
+  color-scheme: light;
+  --bg: #f3f6fb;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #e7edf5;
+  --fg: #0f172a;
+  --fg-muted: #475569;
+  --fg-faint: #64748b;
+  --border: #cbd5e1;
+  --border-strong: #94a3b8;
+  --accent: #0284c7;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(2, 132, 199, 0.11);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+  --success: #059669;
+  --warning: #d97706;
+  --grid-dot: rgba(15, 23, 42, 0.12);
+  --grid-line: transparent;
+  --radius: 3px;
+  --border-w: 1px;
+  --shadow-drawer: 0 24px 60px rgba(15, 23, 42, 0.16);
+}
+
+/* 2. Gallery (Default: Light) */
+html[data-theme='gallery-light'],
+html[data-theme='gallery-light'][data-mode='light'] {
   color-scheme: light;
   --bg: #f6f4ef;
   --bg-elevated: #ffffff;
@@ -51,7 +80,33 @@ html[data-theme='gallery-light'] {
   --shadow-drawer: 0 24px 60px rgba(20, 20, 19, 0.18);
 }
 
-html[data-theme='synth-amber'] {
+html[data-theme='gallery-light'][data-mode='dark'] {
+  color-scheme: dark;
+  --bg: #13110f;
+  --bg-elevated: #1c1916;
+  --bg-subtle: #26221e;
+  --fg: #f5f0e8;
+  --fg-muted: #b8aea1;
+  --fg-faint: #847a6e;
+  --border: #322c26;
+  --border-strong: #4e453c;
+  --accent: #f97316;
+  --accent-fg: #140903;
+  --accent-soft: rgba(249, 115, 22, 0.16);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --success: #34d399;
+  --warning: #fbbf24;
+  --grid-dot: rgba(245, 240, 232, 0.12);
+  --grid-line: transparent;
+  --radius: 3px;
+  --border-w: 1px;
+  --shadow-drawer: 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+
+/* 3. Synth Amber (Default: Dark) */
+html[data-theme='synth-amber'],
+html[data-theme='synth-amber'][data-mode='dark'] {
   color-scheme: dark;
   --bg: #0d0b08;
   --bg-elevated: #15110b;
@@ -75,7 +130,33 @@ html[data-theme='synth-amber'] {
   --shadow-drawer: 0 24px 60px rgba(0, 0, 0, 0.72);
 }
 
-html[data-theme='blueprint-cyan'] {
+html[data-theme='synth-amber'][data-mode='light'] {
+  color-scheme: light;
+  --bg: #f8f4eb;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #efe7d6;
+  --fg: #21180a;
+  --fg-muted: #5c492c;
+  --fg-faint: #856d48;
+  --border: #ddd0b7;
+  --border-strong: #bca67f;
+  --accent: #b45309;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(180, 83, 9, 0.11);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+  --success: #4d7c0f;
+  --warning: #b45309;
+  --grid-dot: rgba(180, 83, 9, 0.14);
+  --grid-line: rgba(180, 83, 9, 0.07);
+  --radius: 2px;
+  --border-w: 1px;
+  --shadow-drawer: 0 24px 60px rgba(33, 24, 10, 0.16);
+}
+
+/* 4. Blueprint Cyan (Default: Dark) */
+html[data-theme='blueprint-cyan'],
+html[data-theme='blueprint-cyan'][data-mode='dark'] {
   color-scheme: dark;
   --bg: #071324;
   --bg-elevated: #0c1d35;
@@ -99,7 +180,33 @@ html[data-theme='blueprint-cyan'] {
   --shadow-drawer: 0 24px 60px rgba(2, 10, 24, 0.75);
 }
 
-html[data-theme='brutalist-mono'] {
+html[data-theme='blueprint-cyan'][data-mode='light'] {
+  color-scheme: light;
+  --bg: #eef6fc;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #dfeef9;
+  --fg: #0a2240;
+  --fg-muted: #31547b;
+  --fg-faint: #587da3;
+  --border: #bdd7ee;
+  --border-strong: #87b4db;
+  --accent: #0369a1;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(3, 105, 161, 0.11);
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, 0.1);
+  --success: #0d9488;
+  --warning: #ca8a04;
+  --grid-dot: transparent;
+  --grid-line: rgba(3, 105, 161, 0.1);
+  --radius: 2px;
+  --border-w: 1px;
+  --shadow-drawer: 0 24px 60px rgba(10, 34, 64, 0.16);
+}
+
+/* 5. Brutalist Mono (Default: Light) */
+html[data-theme='brutalist-mono'],
+html[data-theme='brutalist-mono'][data-mode='light'] {
   color-scheme: light;
   --bg: #ffffff;
   --bg-elevated: #ffffff;
@@ -121,4 +228,28 @@ html[data-theme='brutalist-mono'] {
   --radius: 0px;
   --border-w: 1.5px;
   --shadow-drawer: 8px 8px 0px #000000;
+}
+
+html[data-theme='brutalist-mono'][data-mode='dark'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --bg-elevated: #0a0a0a;
+  --bg-subtle: #171717;
+  --fg: #ffffff;
+  --fg-muted: #d4d4d4;
+  --fg-faint: #9a9a9a;
+  --border: #ffffff;
+  --border-strong: #ffffff;
+  --accent: #ffffff;
+  --accent-fg: #000000;
+  --accent-soft: rgba(255, 255, 255, 0.16);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.18);
+  --success: #4ade80;
+  --warning: #facc15;
+  --grid-dot: rgba(255, 255, 255, 0.18);
+  --grid-line: transparent;
+  --radius: 0px;
+  --border-w: 1.5px;
+  --shadow-drawer: 8px 8px 0px #ffffff;
 }

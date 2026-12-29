@@ -4,6 +4,10 @@ export type {
   ThemeId,
   BackgroundPattern,
   BackgroundImageFit,
+  BackgroundOverlay,
+  BackgroundBlendMode,
+  BackgroundScrollMode,
+  BackgroundAnimation,
   CustomThemeColors,
   CustomTheme,
   LinkItem,
@@ -58,3 +62,4 @@ export interface UploadedFileItem {
 
 export type ExportMode = 'full' | 'compact';
 export type PdfThemeMode = 'themed' | 'paper';
+export type PdfBackgroundMode = 'continuous' | 'repeat-page';

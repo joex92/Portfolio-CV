@@ -16,6 +16,7 @@ import { useEditorUiLanguage } from './hooks/useEditorUiLanguage';
 import { checkAdminEntryPath } from './lib/api';
 import { getLanguageOption, getUiStrings } from './lib/i18n';
 import { Header } from './components/layout/Header';
+import { SiteBackground } from './components/layout/SiteBackground';
 import { ProfileHeader } from './components/portfolio/ProfileHeader';
 import { ProjectGrid } from './components/portfolio/ProjectGrid';
 import { CvSections } from './components/portfolio/CvSections';
@@ -83,7 +84,9 @@ export default function App() {
     theme,
     allThemes,
     localCustomTheme,
+    colorMode,
     isDark,
+    backgroundBehavior,
     setTheme,
     toggleLightDark,
     setPreviewTheme,
@@ -428,8 +431,14 @@ export default function App() {
   const activeLangOpt = getLanguageOption(activeLang);
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <div className="print-page-bg" aria-hidden="true" />
+    <div className="relative z-0 min-h-screen flex flex-col">
+      <SiteBackground
+        scrollMode={backgroundBehavior.scrollMode}
+        parallaxSpeed={backgroundBehavior.parallaxSpeed}
+        animation={backgroundBehavior.animation}
+        isTiling={backgroundBehavior.isTiling}
+        proceduralNoise={backgroundBehavior.proceduralNoise}
+      />
       <Header
         portfolio={localizedPortfolio}
         categoryLabels={categoryLabels}
@@ -632,14 +641,15 @@ export default function App() {
             isAdmin={auth.authenticated}
             ed={ed}
             activeThemeId={theme}
+            activeColorMode={colorMode}
             siteDefaultTheme={portfolio.meta.defaultTheme}
             siteCustomThemes={portfolio.customThemes}
             localCustomTheme={localCustomTheme}
             onPreview={setPreviewTheme}
             onSelectTheme={setTheme}
             onSaveSiteThemes={handleSaveSiteThemes}
-            onSaveLocalTheme={(custom) => {
-              saveVisitorLocalTheme(custom);
+            onSaveLocalTheme={(custom, mode) => {
+              saveVisitorLocalTheme(custom, mode);
               showToast('Custom color theme applied.', 'ok');
             }}
             onClearLocalTheme={() => {

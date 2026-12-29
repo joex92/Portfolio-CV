@@ -32,12 +32,33 @@ export const BackgroundPatternSchema = z.enum([
   'dots',
   'grid',
   'blueprint',
+  'crosshairs',
+  'isometric',
+  'hex',
   'crosshatch',
   'scanlines',
-  'isometric',
+  'sonar',
+  'moire',
+  'waves',
+  'circuit',
+  'topo',
+  'chevron',
   'radial-glow',
+  'aurora',
   'linear-gradient',
+  'conic-rays',
   'noise',
+  'perlin',
+  'turbulence',
+  'noise-topo',
+  'noise-flow',
+  'noise-cellular',
+  'noise-pcb',
+  'noise-contour-sharp',
+  'noise-shards',
+  'noise-maze',
+  'noise-glitch',
+  'brushed',
   'image',
   'none',
 ]);
@@ -46,6 +67,27 @@ export type BackgroundPattern = z.infer<typeof BackgroundPatternSchema>;
 
 export const BackgroundImageFitSchema = z.enum(['cover', 'contain', 'tile']);
 export type BackgroundImageFit = z.infer<typeof BackgroundImageFitSchema>;
+
+export const BackgroundOverlaySchema = z.enum(['none', 'dots', 'grid', 'scanlines', 'noise']);
+export type BackgroundOverlay = z.infer<typeof BackgroundOverlaySchema>;
+
+export const BackgroundBlendModeSchema = z.enum([
+  'normal',
+  'multiply',
+  'screen',
+  'overlay',
+  'soft-light',
+  'difference',
+  'exclusion',
+  'color-dodge',
+]);
+export type BackgroundBlendMode = z.infer<typeof BackgroundBlendModeSchema>;
+
+export const BackgroundScrollModeSchema = z.enum(['fixed', 'scroll', 'parallax']);
+export type BackgroundScrollMode = z.infer<typeof BackgroundScrollModeSchema>;
+
+export const BackgroundAnimationSchema = z.enum(['none', 'drift', 'pulse', 'orbit', 'hue']);
+export type BackgroundAnimation = z.infer<typeof BackgroundAnimationSchema>;
 
 export const CustomThemeSchema = z.object({
   id: z.string().min(1).max(80),
@@ -57,9 +99,35 @@ export const CustomThemeSchema = z.object({
   bgSecondary: HexColorSchema.optional(),
   bgGradientAngle: z.number().min(0).max(360).optional(),
   bgPatternOpacity: z.number().min(0.04).max(1).optional(),
+  bgScale: z.number().min(0.05).max(10).optional(),
+  bgLineWidth: z.number().min(0.5).max(4).optional(),
+  bgPosX: z.number().min(0).max(100).optional(),
+  bgPosY: z.number().min(0).max(100).optional(),
+  bgSeed: z.number().int().min(1).max(999).optional(),
   bgImageUrl: z.string().max(500).optional(),
   bgImageFit: BackgroundImageFitSchema.optional(),
+  bgOverlay: BackgroundOverlaySchema.optional(),
+  bgBlendMode: BackgroundBlendModeSchema.optional(),
+  bgBlur: z.number().min(0).max(24).optional(),
+  bgBrightness: z.number().min(40).max(180).optional(),
+  bgContrast: z.number().min(50).max(200).optional(),
+  bgSaturate: z.number().min(0).max(250).optional(),
+  bgHueRotate: z.number().min(0).max(360).optional(),
+  bgInvert: z.boolean().optional(),
+  bgScrollMode: BackgroundScrollModeSchema.optional(),
+  bgParallaxSpeed: z.number().min(-0.5).max(1).optional(),
+  bgAnimation: BackgroundAnimationSchema.optional(),
+  bgAnimationDuration: z.number().min(5).max(60).optional(),
+  cardOpacity: z.number().min(0.45).max(1).optional(),
+  cardBlur: z.number().min(0).max(24).optional(),
+  customCss: z.string().max(12000).optional(),
   colors: CustomThemeColorsSchema,
+  /** Explicit color overrides for the opposite polarity (auto-derived via hue-preserving HSL mirroring if omitted). */
+  altColors: CustomThemeColorsSchema.optional(),
+  /** Optional pattern/glow color override specifically for the opposite polarity. */
+  altBgSecondary: HexColorSchema.optional(),
+  /** Optional pattern/noise intensity override specifically for the opposite polarity. */
+  altBgPatternOpacity: z.number().min(0.04).max(1).optional(),
 });
 
 export type CustomTheme = z.infer<typeof CustomThemeSchema>;

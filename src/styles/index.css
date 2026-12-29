@@ -34,16 +34,6 @@
     min-height: 100vh;
     background-color: var(--bg);
     color: var(--fg);
-    background-image: var(
-      --bg-image,
-      radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 0),
-      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)
-    );
-    background-size: var(--bg-size, 24px 24px, 40px 40px, 40px 40px);
-    background-position: var(--bg-position, 0 0);
-    background-repeat: var(--bg-repeat, repeat);
-    background-attachment: var(--bg-attachment, scroll);
     transition: background-color 180ms ease, color 180ms ease;
   }
 
@@ -64,7 +54,9 @@
 /* Studio modular surfaces & controls inside @layer components so Tailwind utilities always win */
 @layer components {
   .studio-card {
-    background-color: var(--bg-elevated);
+    background-color: var(--card-bg, var(--bg-elevated));
+    backdrop-filter: blur(var(--card-blur, 0px));
+    -webkit-backdrop-filter: blur(var(--card-blur, 0px));
     border: var(--border-w) solid var(--border);
     border-radius: var(--radius);
     transition: border-color 150ms ease, transform 150ms ease;
@@ -270,8 +262,149 @@
     font-style: italic;
   }
 
-  .print-only,
-  .print-page-bg {
+  .print-only {
     display: none;
+  }
+
+  /* Unified full-viewport / full-document CSS backdrop (powers filters, blend modes, scroll/parallax, ambient motion & Themed PDF) */
+  .site-bg-root {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background-color: var(--bg);
+  }
+
+  /* In 1:1 scroll mode, span the full page height so background scrolls natively 1:1 with content */
+  .site-bg-root[data-bg-scroll='scroll'] {
+    position: absolute;
+    inset: 0;
+  }
+
+  .site-bg-layer {
+    position: absolute;
+    inset: 0;
+    background-color: var(--bg);
+    background-image: var(
+      --bg-image,
+      radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 0),
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)
+    );
+    background-size: var(--bg-size, 24px 24px, 40px 40px, 40px 40px);
+    background-position: var(--bg-pos-x, 50%)
+      calc(var(--bg-pos-y, 50%) + var(--bg-scroll-offset, 0px));
+    background-repeat: var(--bg-repeat, repeat);
+    background-blend-mode: var(--bg-blend, normal);
+    filter: var(--bg-filter, none);
+    will-change: transform, background-position;
+  }
+
+  /* Seamless stacked vertical world-space bands for full-height procedural SVG noise */
+  .site-bg-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* Live full-viewport non-repeating SVG procedural noise layer */
+  .site-bg-svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    mix-blend-mode: var(--bg-blend, normal);
+  }
+
+  /* Oversize buffer ONLY for non-procedural, non-tiling gradients/images in parallax or orbit motion */
+  .site-bg-layer[data-bg-procedural='false'][data-bg-tiling='false'][data-bg-scroll='parallax'],
+  .site-bg-layer[data-bg-anim='orbit'] {
+    inset: -16vh -6vw;
+  }
+
+  /* Note: parallax transforms & offsets on .site-bg-layer should not be overridden by transform/position keyframes */
+  .site-bg-layer[data-bg-anim='drift'][data-bg-tiling='true'][data-bg-scroll='fixed'] {
+    animation: bgDriftTile var(--bg-anim-duration, 24s) linear infinite;
+  }
+
+  .site-bg-layer[data-bg-anim='drift'][data-bg-tiling='false'][data-bg-scroll='fixed'] {
+    inset: -10vh -6vw;
+    animation: bgDriftPan var(--bg-anim-duration, 24s) ease-in-out infinite alternate;
+  }
+
+  .site-bg-layer[data-bg-anim='pulse'] {
+    animation: bgPulse var(--bg-anim-duration, 18s) ease-in-out infinite;
+  }
+
+  .site-bg-layer[data-bg-anim='orbit'][data-bg-scroll='fixed'] {
+    animation: bgOrbit var(--bg-anim-duration, 28s) ease-in-out infinite;
+  }
+
+  .site-bg-layer[data-bg-anim='hue'] {
+    animation: bgHueCycle var(--bg-anim-duration, 24s) linear infinite;
+  }
+}
+
+@keyframes bgDriftTile {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 160px 160px;
+  }
+}
+
+@keyframes bgDriftPan {
+  from {
+    transform: translate3d(-2%, -2%, 0) scale(1.04);
+  }
+  to {
+    transform: translate3d(2%, 2%, 0) scale(1.04);
+  }
+}
+
+@keyframes bgPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.68;
+  }
+}
+
+@keyframes bgOrbit {
+  0%,
+  100% {
+    transform: translate3d(0, -14px, 0);
+  }
+  25% {
+    transform: translate3d(16px, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 14px, 0);
+  }
+  75% {
+    transform: translate3d(-16px, 0, 0);
+  }
+}
+
+@keyframes bgHueCycle {
+  from {
+    filter: hue-rotate(0deg);
+  }
+  to {
+    filter: hue-rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-bg-layer {
+    animation: none !important;
   }
 }

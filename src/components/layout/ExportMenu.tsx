@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, FileText, Loader2, Palette, Printer } from 'lucide-react';
-import type { ExportMode, PdfThemeMode, PortfolioData } from '../../types/portfolio';
+import type {
+  ExportMode,
+  PdfBackgroundMode,
+  PdfThemeMode,
+  PortfolioData,
+} from '../../types/portfolio';
 import type { EditorUiStrings } from '../../lib/editorUi';
 import { triggerPdfExport } from '../../lib/exportPdf';
 
 const PDF_THEME_STORAGE_KEY = 'portfolio_pdf_theme_mode';
+const PDF_BG_MODE_STORAGE_KEY = 'portfolio_pdf_bg_mode';
 
 /** Reads the user's preferred PDF color style (`themed` or `paper`) from `localStorage`. */
 function readSavedPdfThemeMode(): PdfThemeMode {
@@ -12,6 +18,17 @@ function readSavedPdfThemeMode(): PdfThemeMode {
     return localStorage.getItem(PDF_THEME_STORAGE_KEY) === 'paper' ? 'paper' : 'themed';
   } catch {
     return 'themed';
+  }
+}
+
+/** Reads the user's preferred multi-page PDF background flow (`continuous` or `repeat-page`) from `localStorage`. */
+function readSavedPdfBgMode(): PdfBackgroundMode {
+  try {
+    return localStorage.getItem(PDF_BG_MODE_STORAGE_KEY) === 'repeat-page'
+      ? 'repeat-page'
+      : 'continuous';
+  } catch {
+    return 'continuous';
   }
 }
 
@@ -33,6 +50,7 @@ export function ExportMenu({
 }: ExportMenuProps) {
   const [open, setOpen] = useState(false);
   const [pdfThemeMode, setPdfThemeMode] = useState<PdfThemeMode>(() => readSavedPdfThemeMode());
+  const [pdfBgMode, setPdfBgMode] = useState<PdfBackgroundMode>(() => readSavedPdfBgMode());
   const [exportingDocx, setExportingDocx] = useState<ExportMode | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -65,10 +83,20 @@ export function ExportMenu({
     }
   };
 
+  /** Updates and persists whether multi-page themed PDFs continue the background seamlessly or repeat per page. */
+  const handleSelectPdfBgMode = (next: PdfBackgroundMode) => {
+    setPdfBgMode(next);
+    try {
+      localStorage.setItem(PDF_BG_MODE_STORAGE_KEY, next);
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
   /** Closes the menu and invokes native `@media print` vector PDF export in Full or Compact CV mode. */
   const handlePdf = (mode: ExportMode) => {
     setOpen(false);
-    void triggerPdfExport(mode, pdfThemeMode);
+    void triggerPdfExport(mode, pdfThemeMode, pdfBgMode);
   };
 
   /** Dynamically loads `exportDocx` and downloads a structured `.docx` file from live localized JSON. */
@@ -113,25 +141,58 @@ export function ExportMenu({
             {ed.pdfVectorHeading}
           </div>
 
-          <label className="mx-1.5 mb-1 flex cursor-pointer items-start gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-xs">
-            <input
-              type="checkbox"
-              checked={pdfThemeMode === 'themed'}
-              onChange={(e) => handleTogglePdfTheme(e.target.checked)}
-              className="mt-0.5"
-            />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 font-medium text-[var(--fg)]">
-                <Palette className="h-3.5 w-3.5 text-[var(--accent)]" />
-                <span>Keep theme &amp; background</span>
+          <div className="mx-1.5 mb-1.5 space-y-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-xs">
+            <label className="flex cursor-pointer items-start gap-2">
+              <input
+                type="checkbox"
+                checked={pdfThemeMode === 'themed'}
+                onChange={(e) => handleTogglePdfTheme(e.target.checked)}
+                className="mt-0.5"
+              />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 font-medium text-[var(--fg)]">
+                  <Palette className="h-3.5 w-3.5 text-[var(--accent)]" />
+                  <span>Keep theme &amp; background</span>
+                </div>
+                <div className="text-[10px] leading-snug text-[var(--fg-faint)]">
+                  {pdfThemeMode === 'themed'
+                    ? 'Enable "Background graphics" in Print dialog'
+                    : 'Ink-saving white paper & black text'}
+                </div>
               </div>
-              <div className="text-[10px] leading-snug text-[var(--fg-faint)]">
-                {pdfThemeMode === 'themed'
-                  ? 'Enable "Background graphics" in Print dialog for full color & pattern'
-                  : 'Ink-saving white paper & black text'}
+            </label>
+
+            {pdfThemeMode === 'themed' && (
+              <div className="grid grid-cols-2 gap-1 border-t border-[var(--border)] pt-2">
+                <button
+                  type="button"
+                  onClick={() => handleSelectPdfBgMode('continuous')}
+                  className="studio-btn min-h-[26px] px-2 py-0.5 font-mono text-[10px]"
+                  style={
+                    pdfBgMode === 'continuous'
+                      ? { borderColor: 'var(--accent)', backgroundColor: 'var(--accent-soft)' }
+                      : undefined
+                  }
+                  title="Background flows continuously from page 1 to page N"
+                >
+                  Continuous
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectPdfBgMode('repeat-page')}
+                  className="studio-btn min-h-[26px] px-2 py-0.5 font-mono text-[10px]"
+                  style={
+                    pdfBgMode === 'repeat-page'
+                      ? { borderColor: 'var(--accent)', backgroundColor: 'var(--accent-soft)' }
+                      : undefined
+                  }
+                  title="Same framed background on every PDF page"
+                >
+                  Same / Page
+                </button>
               </div>
-            </div>
-          </label>
+            )}
+          </div>
           <button
             type="button"
             role="menuitem"

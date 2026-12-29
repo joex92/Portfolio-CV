@@ -1,12 +1,15 @@
-import type { ExportMode, PdfThemeMode } from '../types/portfolio';
+import type { ExportMode, PdfBackgroundMode, PdfThemeMode } from '../types/portfolio';
+import { CUSTOM_CSS_STYLE_TAG_ID } from './themes';
 
 const PRINT_PAGE_STYLE_ID = 'portfolio-print-page-style';
 
-/** Extracts any external or local `url(...)` background image path from CSS `--bg-image` / `backgroundImage`. */
+/** Extracts any external or local `url(...)` background image path from CSS `--bg-image` or `.site-bg-layer`. */
 function extractBackgroundImageUrls(): string[] {
   const urls: string[] = [];
+  const bgLayer = document.querySelector<HTMLElement>('.site-bg-layer');
   const raw =
     getComputedStyle(document.documentElement).getPropertyValue('--bg-image') ||
+    (bgLayer ? getComputedStyle(bgLayer).backgroundImage : '') ||
     getComputedStyle(document.body).backgroundImage ||
     '';
   const regex = /url\(["']?([^"')]+)["']?\)/gi;
@@ -83,21 +86,40 @@ function injectPageBackgroundStyle(themeMode: PdfThemeMode): void {
   document.head.appendChild(style);
 }
 
-/** Applies `data-print-mode` and `data-print-theme`, preloads media/backgrounds, and triggers vector `window.print()`. */
+/** Applies `data-print-mode`, `data-print-theme`, and `data-print-bg`, preloads media/bands, and triggers vector `window.print()`. */
 export async function triggerPdfExport(
   mode: ExportMode,
-  themeMode: PdfThemeMode = 'themed'
+  themeMode: PdfThemeMode = 'themed',
+  bgMode: PdfBackgroundMode = 'continuous'
 ): Promise<void> {
   const root = document.documentElement;
   const previousMode = root.dataset.printMode;
   const previousTheme = root.dataset.printTheme;
+  const previousBg = root.dataset.printBg;
   root.dataset.printMode = mode;
   root.dataset.printTheme = themeMode;
+  root.dataset.printBg = bgMode;
 
   injectPageBackgroundStyle(themeMode);
 
+  // Notify <SiteBackground /> to expand seamless vertical bands when continuous multi-page PDF is selected
+  if (themeMode === 'themed') {
+    window.dispatchEvent(
+      new CustomEvent('portfolio:prepare-print', {
+        detail: { continuous: bgMode === 'continuous' },
+      })
+    );
+  }
+
+  // Temporarily disable custom CSS overrides during White Paper printing so ink-saver stays clean
+  const customCssTag = document.getElementById(CUSTOM_CSS_STYLE_TAG_ID) as HTMLStyleElement | null;
+  const prevCustomCssDisabled = customCssTag?.disabled ?? false;
+  if (themeMode === 'paper' && customCssTag) {
+    customCssTag.disabled = true;
+  }
+
   let cleanedUp = false;
-  /** Restores previous print attributes and removes the injected `@page` background rule after printing. */
+  /** Restores previous print attributes, custom CSS state, and injected `@page` rule after printing. */
   const cleanup = () => {
     if (cleanedUp) return;
     cleanedUp = true;
@@ -111,7 +133,16 @@ export async function triggerPdfExport(
     } else {
       delete root.dataset.printTheme;
     }
+    if (previousBg) {
+      root.dataset.printBg = previousBg;
+    } else {
+      delete root.dataset.printBg;
+    }
+    if (customCssTag) {
+      customCssTag.disabled = prevCustomCssDisabled;
+    }
     document.getElementById(PRINT_PAGE_STYLE_ID)?.remove();
+    window.dispatchEvent(new CustomEvent('portfolio:cleanup-print'));
     window.removeEventListener('afterprint', cleanup);
   };
 
@@ -121,13 +152,15 @@ export async function triggerPdfExport(
     await preloadPrintImages(themeMode === 'themed');
   }
 
-  // Give the browser a frame to apply the print attributes and layout before opening Print dialog
+  // Give React 2 animation frames to commit expanded continuous multi-page bands before opening Print dialog
   await new Promise<void>((resolve) => {
     requestAnimationFrame(() => {
-      window.print();
-      // Fallback cleanup for browsers that do not reliably fire afterprint
-      setTimeout(cleanup, 1500);
-      resolve();
+      requestAnimationFrame(() => {
+        window.print();
+        // Fallback cleanup for browsers that do not reliably fire afterprint
+        setTimeout(cleanup, 1500);
+        resolve();
+      });
     });
   });
 }

@@ -5,6 +5,8 @@ interface SlideOverDrawerProps {
   open: boolean;
   title: string;
   subtitle?: string;
+  /** Keeps the live page completely sharp & untinted behind the drawer (used by Theme Studio). */
+  transparentBackdrop?: boolean;
   onClose: () => void;
   footer?: ReactNode;
   children: ReactNode;
@@ -15,6 +17,7 @@ export function SlideOverDrawer({
   open,
   title,
   subtitle,
+  transparentBackdrop = false,
   onClose,
   footer,
   children,
@@ -36,7 +39,9 @@ export function SlideOverDrawer({
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-xs"
+      className={`no-print fixed inset-0 z-50 flex justify-end ${
+        transparentBackdrop ? 'bg-transparent' : 'bg-black/65 backdrop-blur-xs'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label={title}
