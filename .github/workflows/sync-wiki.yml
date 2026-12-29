@@ -1,0 +1,106 @@
+name: Sync Docs to GitHub Wiki
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/sync-wiki.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-wiki
+  cancel-in-progress: true
+
+jobs:
+  sync-wiki:
+    name: Mirror docs/ to GitHub Wiki
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Clone GitHub Wiki repository
+        id: clone_wiki
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WIKI_URL: ${{ github.server_url }}/${{ github.repository }}.wiki.git
+        run: |
+          if git clone "https://x-access-token:${GITHUB_TOKEN}@${WIKI_URL#https://}" wiki-repo 2>/dev/null; then
+            echo "initialized=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::GitHub Wiki is not enabled or initialized yet. Enable Wikis in Settings -> General -> Features and create the initial Home page once, then re-run this workflow."
+            echo "initialized=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Transform docs/ Markdown links and copy to Wiki
+        if: steps.clone_wiki.outputs.initialized == 'true'
+        env:
+          REPO_BLOB_BASE: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.ref_name }}
+        run: |
+          node - <<'EOF'
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          const docsDir = path.resolve('docs');
+          const wikiDir = path.resolve('wiki-repo');
+          const blobBase = process.env.REPO_BLOB_BASE;
+
+          // Remove previously synced .md files in wiki root so renamed/deleted docs do not linger
+          for (const entry of fs.readdirSync(wikiDir, { withFileTypes: true })) {
+            if (entry.isFile() && entry.name.endsWith('.md')) {
+              fs.unlinkSync(path.join(wikiDir, entry.name));
+            }
+          }
+
+          /** Rewrites repo-relative docs/ links into valid GitHub Wiki slugs and full blob URLs. */
+          function rewriteLinksForWiki(markdown) {
+            return markdown.replace(/(\[[^\]]*\]\()([^)\s]+)(\))/g, (match, prefix, target, suffix) => {
+              if (/^(https?:|mailto:|#)/i.test(target)) return match;
+
+              // 1. Sibling docs links: ./README.md -> Home, ./Page-Name.md#sec -> Page-Name#sec
+              const siblingMatch = target.match(/^(?:\.\/)?([^/#]+)\.md(#.*)?$/);
+              if (siblingMatch) {
+                const slug = siblingMatch[1] === 'README' ? 'Home' : siblingMatch[1];
+                const hash = siblingMatch[2] || '';
+                return `${prefix}${slug}${hash}${suffix}`;
+              }
+
+              // 2. Parent repo file links: ../server/index.ts -> https://github.com/<owner>/<repo>/blob/main/server/index.ts
+              if (target.startsWith('../')) {
+                const rel = target.replace(/^(\.\.\/)+/, '');
+                return `${prefix}${blobBase}/${rel}${suffix}`;
+              }
+
+              return match;
+            });
+          }
+
+          const docFiles = fs.readdirSync(docsDir).filter((f) => f.endsWith('.md'));
+          for (const file of docFiles) {
+            const raw = fs.readFileSync(path.join(docsDir, file), 'utf8');
+            const transformed = rewriteLinksForWiki(raw);
+            const destName = file === 'README.md' ? 'Home.md' : file;
+            fs.writeFileSync(path.join(wikiDir, destName), transformed, 'utf8');
+          }
+
+          console.log(`Synced ${docFiles.length} Markdown files into wiki-repo/`);
+          EOF
+
+      - name: Commit and push Wiki updates
+        if: steps.clone_wiki.outputs.initialized == 'true'
+        working-directory: wiki-repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki is already up to date."
+            exit 0
+          fi
+          git commit -m "Sync wiki from docs/ (${GITHUB_SHA::7})"
+          git push origin HEAD

@@ -4,6 +4,20 @@ A lightweight, self-hosted **Art & Technology Portfolio** web application built 
 
 ---
 
+## Documentation
+
+Full guides live in **[docs/](./docs/README.md)**:
+
+- **[Architecture & Resource Budget](./docs/Architecture.md)** — Single-process Bun + Hono design and 256 MB RAM / 0.25 CPU optimizations
+- **[Theme & Procedural Background Studio](./docs/Theme-Studio.md)** — Paired Dark/Light themes, 32 backgrounds (CSS + non-repeating procedural SVG), filters, parallax & Custom CSS
+- **[Built-In Editor, Media & Share Previews](./docs/Editor-and-Media.md)** — Stealth admin access, Edit Image Mode, Uploaded Media Library, 42 social icons & SSR Open Graph tags
+- **[Multilingual & PDF / DOCX Exports](./docs/Multilingual-and-Exports.md)** — 18-language translation tracks, online provider cascade, vector PDF (Themed & White Paper) & `.docx`
+- **[API Reference, Schema & Configuration](./docs/API-and-Schema.md)** — REST endpoints, `data/portfolio.json` schema & `.env` options
+- **[Deployment & Updates (AlwaysData)](./docs/Deployment-AlwaysData.md)** — AlwaysData Free Tier setup, GitHub Actions CI/CD & live update workflow
+- **[Security & Backup Workflows](./docs/Security-and-Backups.md)** — Auth hardening, upload validation, sanitization & backup/restore
+
+---
+
 ## Features
 
 - **Single-Process Native Bun + Hono Server:** Serves the REST API (`/api/*`), zero-copy streamed media (`/uploads/*`), and pre-compiled static React frontend (`dist/`) with server-side Open Graph / Twitter Card `<head>` injection in one low-memory process.
@@ -17,9 +31,9 @@ A lightweight, self-hosted **Art & Technology Portfolio** web application built 
   - Unlock Edit Mode privately via your secret `ADMIN_PATH` bookmark URL (verified server-side without exposing the path in JS), `Ctrl+Shift+E` (`Cmd+Shift+E` on Mac), or tapping the footer copyright line 5× rapidly on mobile.
   - Includes an **Edit Mode UI Language** selector (11 interface languages + *Auto*) so you can edit content in any language using your preferred editor UI language.
 - **Touch-Friendly Reordering:** `sortablejs` drag handles for reordering projects, CV sections, CV entries, gallery photos, and social links on mobile and desktop without interfering with touch scrolling.
-- **5 Built-In + Custom Color Themes (Theme Studio):**
-  - Quick light/dark toggle + 5 curated presets (*Studio Dark*, *Gallery Light*, *Synth Amber*, *Blueprint Cyan*, *Brutalist Mono*).
-  - Live **Theme Studio** to build, clone, and save custom color palettes (auto-computing WCAG contrast ink, borders, corner radius, and dot/grid textures) site-wide or locally in the browser.
+- **5 Built-In + Custom Paired Dark/Light Themes (Theme & Background Studio):**
+  - Every theme — all 5 built-in presets (*Studio*, *Gallery*, *Synth Amber*, *Blueprint Cyan*, *Brutalist Mono*) and every custom theme — has paired **Dark & Light** modes with automatic hue-preserving HSL mirroring (WCAG AA contrast-guarded) plus optional per-mode overrides.
+  - 5-tab live unblurred **Theme Studio** featuring **32 CSS & non-repeating procedural SVG backgrounds** (5 sharp vector + 7 smooth Perlin/turbulence modes), 5%–1000% logarithmic zoom, 2D World Point anchor pad, CSS filters, frosted glass cards, unclamped parallax / 1:1 scroll, and a sanitized **Custom CSS** editor.
 - **Multilingual Support (Manual Tracks + Online Auto-Translate):**
   - Modeled after YouTube subtitles: set your **Original Content Language** and **Default Visitor Language** (*Same as Original*, *Auto-detect Browser*, or a specific language), add/edit/upload curated translation tracks (`translation-*.json`), auto-fill draft translations, and optionally enable cached on-demand visitor auto-translation (zero-config online provider with fallback, or optional `DEEPL_API_KEY` / `LIBRETRANSLATE_URL`).
 - **42 Linktree-Style Social Icons:** Crisp monochrome brand SVGs (Instagram, TikTok, X, Threads, Bluesky, Mastodon, Bandcamp, SoundCloud, Spotify, Behance, Are.na, GitHub, WhatsApp, Telegram, Ko-fi, Patreon, Linktree, etc.) with searchable visual picker and automatic URL icon detection.
@@ -29,7 +43,7 @@ A lightweight, self-hosted **Art & Technology Portfolio** web application built 
   - Built-in **Uploaded Media Library** (`GET /api/uploads`) across every media uploader (Profile Avatar, Project Cover, Project Gallery multi-select, and Share Preview slots) so previously uploaded files can be reused without duplicating files on disk.
 - **Server-Rendered Share Preview Metadata:** Edit `og:title`, `og:description`, `og:image` (banner + square), favicon/apple-touch-icon, `twitter:card`, `twitter:creator`, `canonical`, and `theme-color` with a live link preview card—injected server-side into `<head>` for WhatsApp, X, LinkedIn, Discord, Slack, and iMessage crawlers.
 - **Native Vector PDF & Client-Side DOCX Export:**
-  - **PDF:** Dedicated `@media print` + `@page` rules with **Full Portfolio** and **Compact CV** modes, `break-inside: avoid` rules, high-contrast white-paper styling, and clickable URLs.
+  - **PDF:** Dedicated `@media print` + `@page` rules with **Full Portfolio** (1-column aspect-preserving galleries) and **Compact CV** modes, **Themed** (Continuous multi-page or Repeat-page background) and **White Paper** ink-saver styles, automatic hiding of empty sections, `break-inside: avoid` rules, and clickable URLs.
   - **DOCX:** Client-side `.docx` generation via `docx` directly from live localized portfolio JSON (**Full Portfolio** and **Compact CV**).
 
 ---
@@ -230,6 +244,7 @@ All portfolio content lives in pretty-printed `data/portfolio.json` and client-c
 
 ```text
 ├── .github/workflows/    # GitHub Actions CI build & AlwaysData deploy workflow
+├── docs/                 # Project documentation guides (wiki-sync ready)
 ├── server/               # Bun + Hono backend, Zod schemas, stealth auth, SSR OG meta, bounded translate cache
 ├── src/                  # React + Tailwind v4 frontend, Theme Studio, Translations Studio, Edit Image Mode, PDF/DOCX export
 ├── scripts/              # Local dev runner & low-memory Argon2id password hash CLI
