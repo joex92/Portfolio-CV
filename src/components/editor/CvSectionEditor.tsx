@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp, GripVertical, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, GripVertical, Link2, Plus, Trash2 } from 'lucide-react';
 import type { CvItem, CvSection, CvSectionType, SkillGroup } from '../../types/portfolio';
 import type { EditorUiStrings } from '../../lib/editorUi';
 import { SlideOverDrawer } from './SlideOverDrawer';
+import { SocialIconPicker } from './SocialIconPicker';
+import {
+  detectSocialIconFromUrl,
+  getSocialIconMeta,
+  SocialIcon,
+  type SocialIconMeta,
+} from '../icons/SocialIcons';
 import { useSortable } from '../../hooks/useSortable';
 import { arrayMove } from '../../hooks/usePortfolio';
 
@@ -66,6 +73,7 @@ export function CvSectionEditor({ open, section, ed, onClose, onSave }: CvSectio
     section ? structuredClone(section) : createEmptySection()
   );
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [iconPickerItemId, setIconPickerItemId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -73,6 +81,7 @@ export function CvSectionEditor({ open, section, ed, onClose, onSave }: CvSectio
     const initial = section ? structuredClone(section) : createEmptySection();
     setDraft(initial);
     setExpandedId(initial.items[0]?.id ?? null);
+    setIconPickerItemId(null);
   }, [open, section]);
 
   const itemsRef = useSortable<HTMLDivElement>({
@@ -101,6 +110,22 @@ export function CvSectionEditor({ open, section, ed, onClose, onSave }: CvSectio
       ...prev,
       items: prev.items.map((item) => (item.id === id ? { ...item, ...patch } : item)),
     }));
+  };
+
+  /** Updates a CV entry link URL and automatically detects its platform icon when possible. */
+  const handleItemUrlChange = (item: CvItem, nextUrl: string) => {
+    const detected = detectSocialIconFromUrl(nextUrl);
+    if (detected) {
+      updateItem(item.id, { url: nextUrl, urlIcon: detected.id });
+    } else {
+      updateItem(item.id, { url: nextUrl });
+    }
+  };
+
+  /** Assigns a selected platform icon to a CV entry's external link. */
+  const handleSelectItemIcon = (item: CvItem, meta: SocialIconMeta) => {
+    updateItem(item.id, { urlIcon: meta.id });
+    setIconPickerItemId(null);
   };
 
   /** Prepends a new CV entry to the section and expands it for immediate editing. */
@@ -419,29 +444,80 @@ export function CvSectionEditor({ open, section, ed, onClose, onSave }: CvSectio
                           className="studio-textarea font-mono text-xs"
                         />
 
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <input
-                            type="url"
-                            value={item.url}
-                            onChange={(e) => updateItem(item.id, { url: e.target.value })}
-                            placeholder="Link URL (optional)"
-                            className="studio-input font-mono text-xs"
-                          />
-                          <input
-                            type="text"
-                            value={item.tags.join(', ')}
-                            onChange={(e) =>
-                              updateItem(item.id, {
-                                tags: e.target.value
-                                  .split(',')
-                                  .map((t) => t.trim())
-                                  .filter(Boolean),
-                              })
-                            }
-                            placeholder="Tags (comma-separated)"
-                            className="studio-input font-mono text-xs"
-                          />
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            {(() => {
+                              const resolvedIcon =
+                                item.urlIcon || detectSocialIconFromUrl(item.url)?.id || 'demo';
+                              const iconMeta = getSocialIconMeta(resolvedIcon);
+                              const pickerOpen = iconPickerItemId === item.id;
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setIconPickerItemId(pickerOpen ? null : item.id)
+                                  }
+                                  className="studio-btn min-h-[38px] shrink-0 px-2.5 text-xs"
+                                  style={
+                                    pickerOpen
+                                      ? {
+                                          borderColor: 'var(--accent)',
+                                          backgroundColor: 'var(--accent-soft)',
+                                        }
+                                      : undefined
+                                  }
+                                  title={`Link icon: ${iconMeta.label}`}
+                                >
+                                  <SocialIcon
+                                    name={resolvedIcon}
+                                    className="h-4 w-4 text-[var(--accent)]"
+                                  />
+                                  <span className="hidden max-w-[96px] truncate sm:inline">
+                                    {iconMeta.label}
+                                  </span>
+                                  <ChevronDown className="h-3 w-3 opacity-70" />
+                                </button>
+                              );
+                            })()}
+                            <div className="relative min-w-0 flex-1">
+                              <Link2 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-faint)]" />
+                              <input
+                                type="text"
+                                value={item.url}
+                                onChange={(e) => handleItemUrlChange(item, e.target.value)}
+                                placeholder="Link URL (optional, auto-detects icon)"
+                                className="studio-input min-h-[38px] pl-8 font-mono text-xs"
+                              />
+                            </div>
+                          </div>
+
+                          {iconPickerItemId === item.id && (
+                            <SocialIconPicker
+                              selectedIcon={
+                                item.urlIcon || detectSocialIconFromUrl(item.url)?.id || 'demo'
+                              }
+                              searchPlaceholder={ed.searchPlatformPlaceholder}
+                              closeLabel={ed.close}
+                              onSelect={(meta) => handleSelectItemIcon(item, meta)}
+                              onClose={() => setIconPickerItemId(null)}
+                            />
+                          )}
                         </div>
+
+                        <input
+                          type="text"
+                          value={item.tags.join(', ')}
+                          onChange={(e) =>
+                            updateItem(item.id, {
+                              tags: e.target.value
+                                .split(',')
+                                .map((t) => t.trim())
+                                .filter(Boolean),
+                            })
+                          }
+                          placeholder="Tags (comma-separated)"
+                          className="studio-input font-mono text-xs"
+                        />
 
                         <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--fg-muted)]">
                           <input

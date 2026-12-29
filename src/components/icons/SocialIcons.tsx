@@ -136,6 +136,12 @@ export const SOCIAL_ICONS: SocialIconMeta[] = [
     urlPatterns: [/twitch\.tv/i],
     placeholder: 'https://twitch.tv/channel',
   },
+  {
+    id: 'video',
+    label: 'Video / Reel',
+    category: 'Video & Live',
+    placeholder: 'https://...',
+  },
 
   // Music & Audio
   {
@@ -328,6 +334,18 @@ export const SOCIAL_ICONS: SocialIconMeta[] = [
     placeholder: 'https://linktr.ee/username',
   },
   {
+    id: 'demo',
+    label: 'Live Demo / External',
+    category: 'Writing & Support',
+    placeholder: 'https://...',
+  },
+  {
+    id: 'press',
+    label: 'Press / Paper',
+    category: 'Writing & Support',
+    placeholder: 'https://...',
+  },
+  {
     id: 'globe',
     label: 'Website / Other',
     category: 'Writing & Support',
@@ -335,15 +353,15 @@ export const SOCIAL_ICONS: SocialIconMeta[] = [
   },
 ];
 
-/** Maps legacy or alias social icon names (e.g. `twitter`, `video`, `music`) onto canonical catalog IDs. */
+/** Maps legacy or alias social icon names (e.g. `twitter`, `music`, `other`) onto canonical catalog IDs. */
 export function normalizeSocialIconId(raw: string): string {
   const key = (raw || 'globe').toLowerCase().trim();
   if (key === 'twitter') return 'x';
-  if (key === 'video') return 'vimeo';
   if (key === 'music') return 'audio';
   if (key === 'mail') return 'email';
   if (key === 'etsy' || key === 'store') return 'shop';
   if (key === 'buymeacoffee') return 'kofi';
+  if (key === 'other') return 'globe';
   return SOCIAL_ICONS.some((item) => item.id === key) ? key : 'globe';
 }
 
@@ -704,6 +722,28 @@ export function SocialIcon({ name, className = 'h-3.5 w-3.5' }: SocialIconProps)
           <path d="m16.8 6.8-9.6 6.4" />
           <path d="M5.5 10h13" />
           <path d="M12 15v5.5" />
+        </>,
+        'stroke'
+      );
+
+    case 'video':
+      return svg(<polygon points="7 4.8 20 12 7 19.2 7 4.8" />, 'stroke');
+
+    case 'demo':
+      return svg(
+        <>
+          <path d="M7 17 17 7" />
+          <path d="M8.5 7H17v8.5" />
+        </>,
+        'stroke'
+      );
+
+    case 'press':
+      return svg(
+        <>
+          <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h11A1.5 1.5 0 0 1 18 5.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5.5Z" />
+          <path d="M18 9h1.5A1.5 1.5 0 0 1 21 10.5V18a2 2 0 0 1-2 2h-3" />
+          <path d="M7.5 8.5h7M7.5 12h7M7.5 15.5h4.5" />
         </>,
         'stroke'
       );

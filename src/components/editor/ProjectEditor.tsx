@@ -1,12 +1,29 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Crop, GripVertical, ImagePlus, Images, Link2, Loader2, Plus, Trash2 } from 'lucide-react';
-import type { GalleryImage, Project, ProjectLink, ProjectLinkType } from '../../types/portfolio';
+import {
+  ChevronDown,
+  Crop,
+  GripVertical,
+  ImagePlus,
+  Images,
+  Link2,
+  Loader2,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import type { GalleryImage, Project, ProjectLink } from '../../types/portfolio';
 import type { EditorUiStrings } from '../../lib/editorUi';
 import { SlideOverDrawer } from './SlideOverDrawer';
 import { ImageUploader } from './ImageUploader';
 import { ImageEditorModal } from './ImageEditorModal';
 import { UploadedMediaPicker } from './UploadedMediaPicker';
+import { SocialIconPicker } from './SocialIconPicker';
 import { MarkdownContent } from '../portfolio/MarkdownContent';
+import {
+  detectSocialIconFromUrl,
+  getSocialIconMeta,
+  SocialIcon,
+  type SocialIconMeta,
+} from '../icons/SocialIcons';
 import { compressAndUploadImage } from '../../lib/imageUpload';
 import { useSortable } from '../../hooks/useSortable';
 import { arrayMove } from '../../hooks/usePortfolio';
@@ -19,15 +36,6 @@ interface ProjectEditorProps {
   onClose: () => void;
   onSave: (project: Project, isNew: boolean) => Promise<void>;
 }
-
-const LINK_TYPES: { value: ProjectLinkType; label: string }[] = [
-  { value: 'github', label: 'GitHub / Code' },
-  { value: 'demo', label: 'Live Demo' },
-  { value: 'video', label: 'Video' },
-  { value: 'audio', label: 'Audio' },
-  { value: 'press', label: 'Press / Paper' },
-  { value: 'other', label: 'Other Link' },
-];
 
 /** Creates a blank `Project` scaffold with sensible defaults for the Add Project drawer. */
 function createEmptyProject(defaultCategory: string): Project {
@@ -67,6 +75,7 @@ export function ProjectEditor({
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [galleryError, setGalleryError] = useState<string | null>(null);
   const [galleryLibraryOpen, setGalleryLibraryOpen] = useState(false);
+  const [iconPickerLinkId, setIconPickerLinkId] = useState<string | null>(null);
   const [editingGalleryImg, setEditingGalleryImg] = useState<GalleryImage | null>(null);
   const [saving, setSaving] = useState(false);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
@@ -79,6 +88,7 @@ export function ProjectEditor({
     setDescTab('write');
     setGalleryError(null);
     setGalleryLibraryOpen(false);
+    setIconPickerLinkId(null);
   }, [open, project, categories]);
 
   const galleryListRef = useSortable<HTMLDivElement>({
@@ -143,15 +153,14 @@ export function ProjectEditor({
     });
   };
 
-  /** Appends a new external link row (GitHub, Demo, Video, Audio, Press) to the project draft. */
+  /** Appends a new external link row and opens its visual platform icon picker. */
   const addLink = () => {
+    const id = `pl-${Date.now()}`;
     setDraft((prev) => ({
       ...prev,
-      links: [
-        ...prev.links,
-        { id: `pl-${Date.now()}`, label: 'GitHub', url: 'https://', type: 'github' },
-      ],
+      links: [...prev.links, { id, label: '', url: 'https://', type: 'globe' }],
     }));
+    setIconPickerLinkId(id);
   };
 
   /** Applies a partial field update to a single project external link by ID. */
@@ -162,8 +171,42 @@ export function ProjectEditor({
     }));
   };
 
+  /** Updates a project link URL and automatically detects its matching platform icon and default label. */
+  const handleLinkUrlChange = (link: ProjectLink, nextUrl: string) => {
+    const detected = detectSocialIconFromUrl(nextUrl);
+    if (detected) {
+      const currentMeta = getSocialIconMeta(link.type);
+      const shouldAutoLabel =
+        !link.label.trim() ||
+        link.label.trim().toLowerCase() === currentMeta.label.toLowerCase();
+
+      updateLink(link.id, {
+        url: nextUrl,
+        type: detected.id,
+        ...(shouldAutoLabel ? { label: detected.label } : {}),
+      });
+    } else {
+      updateLink(link.id, { url: nextUrl });
+    }
+  };
+
+  /** Applies a chosen icon from the visual picker to a project link and populates blank/default labels. */
+  const handleSelectLinkIcon = (link: ProjectLink, meta: SocialIconMeta) => {
+    const prevMeta = getSocialIconMeta(link.type);
+    const shouldUpdateLabel =
+      !link.label.trim() ||
+      link.label.trim().toLowerCase() === prevMeta.label.toLowerCase();
+
+    updateLink(link.id, {
+      type: meta.id,
+      ...(shouldUpdateLabel ? { label: meta.label } : {}),
+    });
+    setIconPickerLinkId(null);
+  };
+
   /** Deletes an external link from the project draft. */
   const removeLink = (id: string) => {
+    if (iconPickerLinkId === id) setIconPickerLinkId(null);
     setDraft((prev) => ({
       ...prev,
       links: prev.links.filter((l) => l.id !== id),
@@ -496,51 +539,68 @@ export function ProjectEditor({
             </button>
           </div>
           <div className="space-y-2.5">
-            {draft.links.map((link) => (
-              <div
-                key={link.id}
-                className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] p-3 space-y-2"
-              >
-                <div className="flex items-center gap-2">
-                  <select
-                    value={link.type}
-                    onChange={(e) => updateLink(link.id, { type: e.target.value as ProjectLinkType })}
-                    className="studio-select min-h-[36px] w-36 shrink-0 text-xs"
-                  >
-                    {LINK_TYPES.map((t) => (
-                      <option key={t.value} value={t.value}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    value={link.label}
-                    onChange={(e) => updateLink(link.id, { label: e.target.value })}
-                    placeholder="Label"
-                    className="studio-input min-h-[36px] min-w-0 flex-1 text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removeLink(link.id)}
-                    className="studio-btn studio-btn-danger min-h-[36px] shrink-0 px-2.5"
-                    aria-label={ed.remove}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+            {draft.links.map((link) => {
+              const meta = getSocialIconMeta(link.type);
+              const pickerOpen = iconPickerLinkId === link.id;
+              return (
+                <div
+                  key={link.id}
+                  className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] p-3 space-y-2"
+                >
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIconPickerLinkId(pickerOpen ? null : link.id)}
+                      className="studio-btn min-h-[36px] shrink-0 px-2.5 text-xs"
+                      style={
+                        pickerOpen
+                          ? { borderColor: 'var(--accent)', backgroundColor: 'var(--accent-soft)' }
+                          : undefined
+                      }
+                      title={meta.label}
+                    >
+                      <SocialIcon name={link.type} className="h-4 w-4 text-[var(--accent)]" />
+                      <span className="hidden max-w-[110px] truncate sm:inline">{meta.label}</span>
+                      <ChevronDown className="h-3 w-3 opacity-70" />
+                    </button>
+                    <input
+                      type="text"
+                      value={link.label}
+                      onChange={(e) => updateLink(link.id, { label: e.target.value })}
+                      placeholder={meta.label}
+                      className="studio-input min-h-[36px] min-w-0 flex-1 text-xs font-medium"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeLink(link.id)}
+                      className="studio-btn studio-btn-danger min-h-[36px] shrink-0 px-2.5"
+                      aria-label={ed.remove}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <Link2 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-faint)]" />
+                    <input
+                      type="text"
+                      value={link.url}
+                      onChange={(e) => handleLinkUrlChange(link, e.target.value)}
+                      placeholder={meta.placeholder || 'https://...'}
+                      className="studio-input min-h-[36px] pl-8 font-mono text-xs"
+                    />
+                  </div>
+                  {pickerOpen && (
+                    <SocialIconPicker
+                      selectedIcon={link.type}
+                      searchPlaceholder={ed.searchPlatformPlaceholder}
+                      closeLabel={ed.close}
+                      onSelect={(item) => handleSelectLinkIcon(link, item)}
+                      onClose={() => setIconPickerLinkId(null)}
+                    />
+                  )}
                 </div>
-                <div className="relative">
-                  <Link2 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-faint)]" />
-                  <input
-                    type="url"
-                    value={link.url}
-                    onChange={(e) => updateLink(link.id, { url: e.target.value })}
-                    placeholder="https://..."
-                    className="studio-input min-h-[36px] pl-8 font-mono text-xs"
-                  />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 

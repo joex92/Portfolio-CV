@@ -222,7 +222,7 @@ export function ProjectModal({
                   rel="noopener noreferrer"
                   className="studio-btn studio-btn-accent no-underline"
                 >
-                  {getProjectLinkIcon(link.type)}
+                  {getProjectLinkIcon(link.type, link.url)}
                   <span>{link.label}</span>
                 </a>
               ))}

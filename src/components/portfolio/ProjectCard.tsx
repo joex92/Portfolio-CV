@@ -1,19 +1,15 @@
 import {
-  ArrowUpRight,
   Eye,
   EyeOff,
   FileX,
-  Github,
   GripVertical,
-  Headphones,
-  Newspaper,
   Pencil,
-  Play,
   Star,
   Trash2,
 } from 'lucide-react';
 import type { Project, ProjectLinkType } from '../../types/portfolio';
 import type { EditorUiStrings } from '../../lib/editorUi';
+import { detectSocialIconFromUrl, SocialIcon } from '../icons/SocialIcons';
 
 interface ProjectCardProps {
   project: Project;
@@ -30,20 +26,14 @@ interface ProjectCardProps {
   onDelete: (project: Project) => void;
 }
 
-/** Returns the Lucide icon matching a project external link type (`github`, `video`, `audio`, `press`, or external). */
-export function getProjectLinkIcon(type: ProjectLinkType) {
-  switch (type) {
-    case 'github':
-      return <Github className="h-3.5 w-3.5" />;
-    case 'video':
-      return <Play className="h-3.5 w-3.5" />;
-    case 'audio':
-      return <Headphones className="h-3.5 w-3.5" />;
-    case 'press':
-      return <Newspaper className="h-3.5 w-3.5" />;
-    default:
-      return <ArrowUpRight className="h-3.5 w-3.5" />;
-  }
+/** Returns the monochrome vector platform icon for a project link, auto-detecting from `url` for legacy `other` links. */
+export function getProjectLinkIcon(type: ProjectLinkType, url?: string) {
+  const normalized = (type || '').toLowerCase().trim();
+  const iconId =
+    !normalized || normalized === 'other'
+      ? detectSocialIconFromUrl(url || '')?.id || 'globe'
+      : normalized;
+  return <SocialIcon name={iconId} className="h-3.5 w-3.5" />;
 }
 
 /** Modular portfolio project card displaying cover image, index metadata, tags, links, and inline edit/drag controls. */
@@ -225,7 +215,7 @@ export function ProjectCard({
                   title={link.label}
                   className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-subtle)] px-2 py-1 font-mono text-[11px] text-[var(--fg-muted)] no-underline transition-colors hover:border-[var(--accent)] hover:text-[var(--fg)]"
                 >
-                  {getProjectLinkIcon(link.type)}
+                  {getProjectLinkIcon(link.type, link.url)}
                   <span className="max-w-[96px] truncate">{link.label}</span>
                 </a>
               ))}

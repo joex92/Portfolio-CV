@@ -84,14 +84,7 @@ export const GalleryImageSchema = z.object({
 
 export type GalleryImage = z.infer<typeof GalleryImageSchema>;
 
-export const ProjectLinkTypeSchema = z.enum([
-  'github',
-  'demo',
-  'video',
-  'audio',
-  'press',
-  'other',
-]);
+export const ProjectLinkTypeSchema = z.string().min(1).max(40);
 
 export type ProjectLinkType = z.infer<typeof ProjectLinkTypeSchema>;
 
@@ -99,7 +92,7 @@ export const ProjectLinkSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
   url: z.string().min(1),
-  type: ProjectLinkTypeSchema.default('other'),
+  type: ProjectLinkTypeSchema.default('globe'),
 });
 
 export type ProjectLink = z.infer<typeof ProjectLinkSchema>;
@@ -131,6 +124,7 @@ export const CvItemSchema = z.object({
   period: z.string().default(''),
   descriptionMarkdown: z.string().default(''),
   url: z.string().default(''),
+  urlIcon: z.string().max(40).optional(),
   tags: z.array(z.string()).default([]),
   hidden: z.boolean().default(false),
 });

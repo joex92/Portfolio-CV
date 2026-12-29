@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, GripVertical, Link2, Plus, Search, Trash2, X } from 'lucide-react';
+import { ChevronDown, GripVertical, Link2, Plus, Trash2 } from 'lucide-react';
 import type { LinkItem, Profile } from '../../types/portfolio';
 import type { EditorUiStrings } from '../../lib/editorUi';
 import { SlideOverDrawer } from './SlideOverDrawer';
 import { ImageUploader } from './ImageUploader';
+import { SocialIconPicker } from './SocialIconPicker';
 import { MarkdownContent } from '../portfolio/MarkdownContent';
 import {
   detectSocialIconFromUrl,
   getSocialIconMeta,
-  SOCIAL_ICON_CATEGORIES,
-  SOCIAL_ICONS,
   SocialIcon,
   type SocialIconMeta,
 } from '../icons/SocialIcons';
@@ -39,7 +38,6 @@ export function ProfileEditor({
   const [categoriesText, setCategoriesText] = useState(categories.join(', '));
   const [bioTab, setBioTab] = useState<'write' | 'preview'>('write');
   const [iconPickerLinkId, setIconPickerLinkId] = useState<string | null>(null);
-  const [iconSearch, setIconSearch] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -49,7 +47,6 @@ export function ProfileEditor({
     setCategoriesText(categories.join(', '));
     setBioTab('write');
     setIconPickerLinkId(null);
-    setIconSearch('');
   }, [open, profile, categories]);
 
   const linksListRef = useSortable<HTMLDivElement>({
@@ -103,7 +100,6 @@ export function ProfileEditor({
       ...(shouldUpdateLabel ? { label: meta.label } : {}),
     });
     setIconPickerLinkId(null);
-    setIconSearch('');
   };
 
   /** Appends a new social link row and opens its visual icon picker when created without a preset. */
@@ -123,7 +119,6 @@ export function ProfileEditor({
     }));
     if (!preset) {
       setIconPickerLinkId(id);
-      setIconSearch('');
     }
   };
 
@@ -165,15 +160,6 @@ export function ProfileEditor({
       setSaving(false);
     }
   };
-
-  const filteredIcons = iconSearch.trim()
-    ? SOCIAL_ICONS.filter(
-        (item) =>
-          item.label.toLowerCase().includes(iconSearch.trim().toLowerCase()) ||
-          item.id.toLowerCase().includes(iconSearch.trim().toLowerCase()) ||
-          item.category.toLowerCase().includes(iconSearch.trim().toLowerCase())
-      )
-    : SOCIAL_ICONS;
 
   return (
     <SlideOverDrawer
@@ -424,7 +410,6 @@ export function ProfileEditor({
                       type="button"
                       onClick={() => {
                         setIconPickerLinkId(pickerOpen ? null : link.id);
-                        setIconSearch('');
                       }}
                       className="studio-btn min-h-[38px] shrink-0 px-2.5 text-xs"
                       style={
@@ -471,75 +456,13 @@ export function ProfileEditor({
 
                   {/* Visual Linktree-style Social Icon Picker */}
                   {pickerOpen && (
-                    <div className="rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-3 space-y-3">
-                      <div className="flex items-center gap-2">
-                        <div className="relative flex-1">
-                          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-faint)]" />
-                          <input
-                            type="search"
-                            value={iconSearch}
-                            onChange={(e) => setIconSearch(e.target.value)}
-                            placeholder={ed.searchPlatformPlaceholder}
-                            className="studio-input min-h-[34px] pl-8 text-xs"
-                            autoFocus
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setIconPickerLinkId(null)}
-                          className="studio-btn min-h-[34px] px-2"
-                          aria-label={ed.close}
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-
-                      <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
-                        {SOCIAL_ICON_CATEGORIES.map((category) => {
-                          const items = filteredIcons.filter((i) => i.category === category);
-                          if (items.length === 0) return null;
-                          return (
-                            <div key={category} className="space-y-1.5">
-                              <div className="font-mono text-[10px] uppercase tracking-widest text-[var(--fg-faint)]">
-                                {category}
-                              </div>
-                              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                                {items.map((item) => {
-                                  const selected = item.id === meta.id;
-                                  return (
-                                    <button
-                                      key={item.id}
-                                      type="button"
-                                      onClick={() => handleSelectIcon(link, item)}
-                                      className="flex items-center gap-2 rounded-[var(--radius)] border px-2.5 py-2 text-left text-xs transition-colors hover:border-[var(--accent)]"
-                                      style={{
-                                        borderColor: selected ? 'var(--accent)' : 'var(--border)',
-                                        backgroundColor: selected
-                                          ? 'var(--accent-soft)'
-                                          : 'var(--bg)',
-                                        color: 'var(--fg)',
-                                      }}
-                                    >
-                                      <SocialIcon
-                                        name={item.id}
-                                        className="h-4 w-4 shrink-0 text-[var(--accent)]"
-                                      />
-                                      <span className="truncate">{item.label}</span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          );
-                        })}
-
-                        {filteredIcons.length === 0 && (
-                          <p className="py-4 text-center font-mono text-xs text-[var(--fg-faint)]">
-                            No matching platforms. Try &ldquo;Website / Other&rdquo;.
-                          </p>
-                        )}
-                      </div>
-                    </div>
+                    <SocialIconPicker
+                      selectedIcon={link.icon}
+                      searchPlaceholder={ed.searchPlatformPlaceholder}
+                      closeLabel={ed.close}
+                      onSelect={(item) => handleSelectIcon(link, item)}
+                      onClose={() => setIconPickerLinkId(null)}
+                    />
                   )}
                 </div>
               );
