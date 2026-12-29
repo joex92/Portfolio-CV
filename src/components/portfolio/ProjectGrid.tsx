@@ -95,8 +95,10 @@ export function ProjectGrid({
     return Array.from(set);
   }, [categories, webVisibleProjects]);
 
+  const hasExportableProjects = exportableProjects.length > 0;
+
   return (
-    <section id="projects" className="space-y-5">
+    <section id="projects" className={`space-y-5 ${hasExportableProjects ? '' : 'no-print'}`}>
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border)] pb-3 print-section-heading">
         <div>
           <div className="font-mono text-[11px] uppercase tracking-widest text-[var(--accent)]">

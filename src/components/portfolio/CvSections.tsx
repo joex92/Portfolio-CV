@@ -28,6 +28,15 @@ interface CvSectionsProps {
   onReorderSections: (oldIndex: number, newIndex: number) => void;
 }
 
+/** Returns true when a CV section is enabled for export and contains at least one printable entry or skill group. */
+function hasExportableCvContent(section: CvSection): boolean {
+  if (!section.includeInExport) return false;
+  if (section.type === 'skills') {
+    return section.skillGroups.some((group) => group.skills.length > 0);
+  }
+  return section.items.some((item) => !item.hidden);
+}
+
 /** Renders reorderable modular CV sections (Experience, Exhibitions, Education, Skills, Custom) with per-section Web/Export toggles. */
 export function CvSections({
   sections,
@@ -46,13 +55,23 @@ export function CvSections({
   });
 
   const visibleOrPrintable = sections.filter(
-    (s) => isEditMode || s.showOnWeb || s.includeInExport
+    (s) => isEditMode || s.showOnWeb || hasExportableCvContent(s)
   );
+
+  const hasAnyWebSection = isEditMode || sections.some((s) => s.showOnWeb);
+  const hasAnyExportableSection = sections.some(hasExportableCvContent);
 
   if (visibleOrPrintable.length === 0 && !isEditMode) return null;
 
+  const wrapperVisibilityClass = [
+    !hasAnyWebSection && hasAnyExportableSection ? 'print-only' : '',
+    !hasAnyExportableSection ? 'no-print' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <section id="cv" className="space-y-6">
+    <section id="cv" className={`space-y-6 ${wrapperVisibilityClass}`}>
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border)] pb-3 print-section-heading">
         <div>
           <div className="font-mono text-[11px] uppercase tracking-widest text-[var(--accent)]">
@@ -71,8 +90,9 @@ export function CvSections({
 
       <div ref={listRef} className="space-y-6">
         {visibleOrPrintable.map((section, sectionIdx) => {
-          const isPrintOnly = !isEditMode && !section.showOnWeb && section.includeInExport;
-          const isNoPrint = !section.includeInExport;
+          const canExport = hasExportableCvContent(section);
+          const isPrintOnly = !isEditMode && !section.showOnWeb && canExport;
+          const isNoPrint = !canExport;
           const sectionVisibilityClass = [
             isPrintOnly ? 'print-only' : '',
             isNoPrint ? 'no-print' : '',

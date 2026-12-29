@@ -438,9 +438,10 @@ export async function exportPortfolioToDocx(
   const exportSections = data.cvSections.filter((s) => s.includeInExport);
   for (const section of exportSections) {
     if (section.type === 'skills') {
-      if (section.skillGroups.length === 0) continue;
+      const nonEmptyGroups = section.skillGroups.filter((group) => group.skills.length > 0);
+      if (nonEmptyGroups.length === 0) continue;
       children.push(createSectionHeading(section.title));
-      for (const group of section.skillGroups) {
+      for (const group of nonEmptyGroups) {
         children.push(
           new Paragraph({
             spacing: { before: 50, after: 50 },
