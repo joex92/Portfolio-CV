@@ -158,6 +158,8 @@ AlwaysData's free tier provides **1 GB shared disk**, **256 MB RAM**, and **0.25
 
 This repository includes [.github/workflows/deploy-alwaysdata.yml](.github/workflows/deploy-alwaysdata.yml), which builds `dist/` on GitHub's Ubuntu runner, syncs `dist/`, `server/`, `scripts/`, `package.json`, and `bun.lock` over SSH while preserving live `data/`, `uploads/`, and `.env`, runs `bun install --production`, and optionally restarts your AlwaysData site automatically.
 
+See **[docs/Deployment-AlwaysData.md](./docs/Deployment-AlwaysData.md)** for the full step-by-step walkthrough (generating the SSH keypair on Windows/macOS/Linux, adding the public key in AlwaysData, finding your API token & Site ID, and configuring the optional Wiki sync workflow).
+
 Configure these **GitHub Repository Secrets & Variables** (*Settings → Secrets and variables → Actions*):
 - **Secrets:**
   - `ALWAYSDATA_SSH_KEY` — Private SSH key authorized in AlwaysData (*Remote access → SSH*)
